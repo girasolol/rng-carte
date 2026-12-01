@@ -6,7 +6,7 @@ class Home {
     this.t = 0; this.parts = new Particles(); this.wasCount = freeCount();
     this.packHover = 0; this.flash = 0; this.spark = 0; this.L = {};
     this.main = new Btn('OUVRIR', ...BTN.main, () => this.open(),
-      { onDisabled: () => game.toast('Pas assez de MemeCoins ! Vends des doublons.', ROSE_L) });
+      { onDisabled: () => game.toast('Pas assez de MemeCoins ! Vends des doublons.', GOLD_L) });
     this.coll = new Btn('COLLECTION', ...BTN.alt, () => game.go(new Collection()));
     this.market = new Btn('MARKET', ...BTN.alt, () => game.go(new Market()));
   }
@@ -37,7 +37,7 @@ class Home {
   open(kind) {
     kind = kind || (freeReady() ? 'free' : 'buy');
     const res = openBooster(kind);
-    if (!res) { game.toast('Pas assez de MemeCoins ! Vends des doublons.', ROSE_L); return; }
+    if (!res) { game.toast('Pas assez de MemeCoins ! Vends des doublons.', GOLD_L); return; }
     game.go(new Opening(res));
   }
   overPack(x, y) { const L = this.L; return Math.abs(x - L.px) < L.pw / 2 && Math.abs(y - L.py) < L.ph / 2; }
@@ -46,8 +46,8 @@ class Home {
     const r = freeReady(), n = freeCount(), L = this.L;
     if (n > this.wasCount) { // un booster gratuit de plus en stock
       this.flash = 1;
-      this.parts.burst(L.px, L.py, THEME.roseLight, 70, 120, 460, 'star');
-      this.parts.burst(L.px, L.py, THEME.violetLight, 60, 150, 500, 'conf');
+      this.parts.burst(L.px, L.py, THEME.goldLight, 70, 120, 460, 'star');
+      this.parts.burst(L.px, L.py, THEME.steelLight, 60, 150, 500, 'conf');
     }
     this.wasCount = n;
     const over = this.overPack(ptr.x, ptr.y);
@@ -59,7 +59,7 @@ class Home {
         this.spark -= .07;
         const a = Math.random() * Math.PI * 2, rad = L.ph * (.5 + Math.random() * .13);
         this.parts.emit(L.px + Math.cos(a) * rad * .75, L.py + Math.sin(a) * rad, Math.cos(a) * 30, Math.sin(a) * 30 - 20,
-          Math.random() < .5 ? THEME.violetLight : THEME.roseLight, 'star');
+          Math.random() < .5 ? THEME.steelLight : THEME.goldLight, 'star');
       }
     }
     for (const b of [this.main, this.coll, this.market]) b.update(dt);
@@ -76,14 +76,13 @@ class Home {
     for (let i = 0; i < title.length; i++) {
       const ch = title[i], cw = g.measureText(ch).width;
       if (ch !== ' ') {
-        const dy = Math.sin(this.t * 3 + i * .55) * 7;
+        const dy = Math.sin(this.t * 2 + i * .45) * 3; // léger flottement
         g.save();
         g.translate(x + cw / 2, L.titleY + dy);
-        g.rotate(Math.sin(this.t * 2.2 + i) * .06);
         const gr = g.createLinearGradient(0, -size * .45, 0, size * .3);
-        const hue = .76 + .08 * (.5 + .5 * Math.sin(this.t * .9 + i * .45)); // entre violet et rose
-        gr.addColorStop(0, hsl(hue, 100, 88));
-        gr.addColorStop(1, hsl(hue + .06, 90, 60));
+        const shine = .5 + .5 * Math.sin(this.t * 1.6 - i * .5); // reflet qui passe sur les lettres
+        gr.addColorStop(0, rgb(mix(THEME.goldLight, WHITE, .5 * shine)));
+        gr.addColorStop(1, rgb(THEME.gold));
         g.textAlign = 'center'; g.textBaseline = 'middle';
         g.fillStyle = 'rgba(0,0,0,.45)'; g.fillText(ch, 0, 6);
         otext(g, ch, 0, 0, gr, INKS, 9);
@@ -102,15 +101,15 @@ class Home {
     g.font = font(800, 18);
     const ct = `${uniqueOwned()} / ${CARDS.length} cartes`;
     const cw = g.measureText(ct).width + 36;
-    rr(g, W - 16 - cw, 18, cw, 44, 22); g.fillStyle = 'rgba(20,12,40,.82)'; g.fill();
+    rr(g, W - 16 - cw, 18, cw, 44, 22); g.fillStyle = PANEL; g.fill();
     g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,.18)'; g.stroke();
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ct, W - 16 - cw / 2, 41);
 
     const cy = L.py + Math.sin(t * 2) * 10;
     if (r) {
-      rays(g, L.px, cy, L.ph * 1.15, t * .35, a => `rgba(255,120,200,${a})`, .16, 14);
-      radialGlow(g, L.px, cy, L.ph * .9, a => `rgba(255,79,216,${a})`, .3 + .1 * Math.sin(t * 3));
-    } else radialGlow(g, L.px, cy, L.ph * .75, a => `rgba(106,76,255,${a})`, .2);
+      rays(g, L.px, cy, L.ph * 1.15, t * .35, a => `rgba(214,162,64,${a})`, .16, 14);
+      radialGlow(g, L.px, cy, L.ph * .9, a => `rgba(214,162,64,${a})`, .3 + .1 * Math.sin(t * 3));
+    } else radialGlow(g, L.px, cy, L.ph * .75, a => `rgba(120,132,152,${a})`, .2);
     g.save();
     g.translate(L.px, cy); g.rotate(Math.sin(t * 1.3) * .04);
     const sc = 1 + .07 * this.packHover + (r ? .015 * Math.sin(t * 4) : 0);
@@ -127,7 +126,7 @@ class Home {
       const head = n > 1 ? `${n} BOOSTERS GRATUITS !` : 'BOOSTER GRATUIT PRÊT !';
       fitFont(g, head, 800, 34, W - 40);
       const gr = g.createLinearGradient(0, -18, 0, 16);
-      gr.addColorStop(0, '#FFE6F5'); gr.addColorStop(1, '#FF6FC0');
+      gr.addColorStop(0, '#FFF1CC'); gr.addColorStop(1, '#D6A240');
       otext(g, head, 0, 0, gr, INKS, 7);
       g.restore();
       g.font = font(600, 16); g.fillStyle = 'rgba(255,255,255,.6)'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -143,9 +142,9 @@ class Home {
       if (prog > .02) {
         rr(g, bx, by, bw * prog, 10, 5);
         const pg = g.createLinearGradient(bx, 0, bx + bw, 0);
-        pg.addColorStop(0, '#8A3FFF'); pg.addColorStop(1, '#FF3FA4');
+        pg.addColorStop(0, '#8C621C'); pg.addColorStop(1, '#E8B865');
         g.fillStyle = pg; g.fill();
-        radialGlow(g, bx + bw * prog, by + 5, 18, a => `rgba(255,138,216,${a})`, .7);
+        radialGlow(g, bx + bw * prog, by + 5, 18, a => `rgba(244,216,150,${a})`, .7);
       }
     }
     for (const b of [this.main, this.coll, this.market]) b.draw(g, t);
@@ -155,7 +154,7 @@ class Home {
     if (this.main.click(x, y) || this.coll.click(x, y) || this.market.click(x, y)) return;
     if (this.overPack(x, y)) {
       if (freeReady()) this.open('free');
-      else game.toast('Booster gratuit dans ' + fmtTime(msLeft()), VIOLET_L);
+      else game.toast('Booster gratuit dans ' + fmtTime(msLeft()), STEEL_L);
     }
   }
   key(k) {

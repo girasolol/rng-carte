@@ -49,20 +49,20 @@ class Particles {
   }
 }
 
+// Fond sobre : dégradé anthracite, fines lignes diagonales et une lueur dorée très légère.
 const BG = {
-  stars: Array.from({ length: 140 }, () => [Math.random(), Math.random(), .8 + Math.random() * 1.8, Math.random() * 6.28, 4 + Math.random() * 14]),
-  update(dt) { for (const s of this.stars) { s[1] -= s[4] * dt / H; if (s[1] < -.01) s[1] = 1.01; } },
+  update() {},
   draw(g, t) {
     const gr = g.createLinearGradient(0, 0, 0, H);
-    gr.addColorStop(0, '#0E0A24'); gr.addColorStop(1, '#1E0C33');
+    gr.addColorStop(0, BG_TOP); gr.addColorStop(1, BG_BOTTOM);
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    radialGlow(g, W * .2 + Math.sin(t * .21) * 120, H * .35 + Math.cos(t * .17) * 80, 420, a => `rgba(120,40,255,${a})`, .3);
-    radialGlow(g, W * .8 + Math.cos(t * .19) * 140, H * .7 + Math.sin(t * .23) * 90, 450, a => `rgba(255,40,140,${a})`, .22);
-    radialGlow(g, W * .55 + Math.sin(t * .13) * 200, H * .1 + Math.cos(t * .29) * 60, 330, a => `rgba(170,80,255,${a})`, .16);
-    for (const s of this.stars) {
-      g.fillStyle = `rgba(255,255,255,${(.25 + .75 * (.5 + .5 * Math.sin(t * 2 + s[3]))) * .8})`;
-      g.fillRect(s[0] * W, s[1] * H, s[2], s[2]);
-    }
+    g.drawImage(cached('bg-lines', W, H, gg => {
+      gg.strokeStyle = 'rgba(255,255,255,.025)'; gg.lineWidth = 1; gg.beginPath();
+      for (let i = -H; i < W; i += 28) { gg.moveTo(i, H); gg.lineTo(i + H, 0); }
+      gg.stroke();
+    }), 0, 0, W, H);
+    radialGlow(g, W * .5 + Math.sin(t * .15) * 80, H * .15, Math.max(W, H) * .55, a => `rgba(214,162,64,${a})`, .07);
+    radialGlow(g, W * .5, H * 1.05, Math.max(W, H) * .5, a => `rgba(96,108,128,${a})`, .12);
     const v = g.createRadialGradient(W / 2, H / 2, Math.max(W, H) * .4, W / 2, H / 2, Math.max(W, H) * .75);
     v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)');
     g.fillStyle = v; g.fillRect(0, 0, W, H);
@@ -98,7 +98,7 @@ class Btn {
     g.save();
     const sc = (1 + .06 * this.hover - .06 * this.press) * eob(this.appear);
     g.translate(cx, cy); g.scale(sc, sc); g.translate(-cx, -cy);
-    const a = this.enabled ? this.c1 : [85, 80, 106], b = this.enabled ? this.c2 : [58, 53, 80];
+    const a = this.enabled ? this.c1 : [72, 76, 86], b = this.enabled ? this.c2 : [48, 51, 58];
     rr(g, x, y + 5, w, h, h / 2); g.fillStyle = 'rgba(0,0,0,.4)'; g.fill();
     if (this.enabled) glowRR(g, x, y, w, h, h / 2, al => rgb(this.c1, al), .25 + .6 * this.hover + .1 * Math.sin(t * 4), 14);
     rr(g, x, y, w, h, h / 2);
@@ -117,7 +117,7 @@ class Btn {
     g.restore();
     rr(g, x, y, w, h, h / 2); g.lineWidth = 2; g.strokeStyle = `rgba(255,255,255,${this.enabled ? .45 : .15})`; g.stroke();
     const size = Math.min(20, h * .36);
-    const fill = this.enabled ? '#fff' : '#9A94B0', out = 'rgba(26,16,38,.6)';
+    const fill = this.enabled ? '#fff' : '#9AA0AC', out = 'rgba(14,16,20,.6)';
     if (this.price) {
       const label = this.text + '  ', priceTxt = fmtNum(this.price);
       let sz = size, lw, pw, cr, total;
@@ -150,7 +150,7 @@ function coinChip(g, x, y, alignRight = false) {
   const sc = 1 + .18 * game.coinPop;
   g.save();
   g.translate(x + w / 2, y + h / 2); g.scale(sc, sc); g.translate(-x - w / 2, -y - h / 2);
-  rr(g, x, y, w, h, h / 2); g.fillStyle = 'rgba(20,12,40,.82)'; g.fill();
+  rr(g, x, y, w, h, h / 2); g.fillStyle = PANEL; g.fill();
   g.lineWidth = 2; g.strokeStyle = `rgba(255,199,44,${.5 + .5 * game.coinPop})`; g.stroke();
   coin(g, x + 25, y + h / 2, 15);
   g.font = font(800, 22); g.fillStyle = '#FFE58A'; g.textAlign = 'left'; g.textBaseline = 'middle';

@@ -163,7 +163,7 @@ class Opening {
     if (head) {
       const a = .65 + .35 * Math.sin(t * 4);
       g.font = font(800, 26);
-      otext(g, head, W / 2, 42, `rgba(255,255,255,${a})`, `rgba(26,16,38,${a})`, 5);
+      otext(g, head, W / 2, 42, `rgba(255,255,255,${a})`, `rgba(14,16,20,${a})`, 5);
     }
     for (const b of [this.reveal, this.sell, this.cont, this.coll]) b.draw(g, t);
     g.restore();
@@ -239,10 +239,10 @@ class Opening {
         rr(g, l, tp, L.cw, L.ch, 22 * L.cw / 240); g.fillStyle = 'rgba(10,5,25,.7)'; g.fill();
         g.save(); g.rotate(-.25);
         g.font = font(800, 40 * L.cw / 240);
-        otext(g, 'VENDUE', 0, 0, ROSE_L, INKS, 7 * L.cw / 240);
+        otext(g, 'VENDUE', 0, 0, GOLD_L, INKS, 7 * L.cw / 240);
         g.restore();
-      } else if (s.d.isNew) badge(g, 'NOUVEAU', THEME.rose, THEME.violet, l, tp, L.cw, t);
-      else badge(g, 'DOUBLON', THEME.violetLight, THEME.violet, l, tp, L.cw, t);
+      } else if (s.d.isNew) badge(g, 'NOUVEAU', THEME.gold, THEME.steel, l, tp, L.cw, t);
+      else badge(g, 'DOUBLON', THEME.steelLight, THEME.steel, l, tp, L.cw, t);
     } else {
       const st = tease * (.6 + .4 * Math.sin(t * 4 + i));
       drawBack(g, l, tp, L.cw, L.ch, t, s.d.card.r, st);

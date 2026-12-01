@@ -40,7 +40,7 @@ function drawArt(g, card, x, y, w, h, r) {
   const im = IMGS[card.id], bl = BLURS[card.id];
   if (!im || !im.complete || !im.naturalWidth || !bl) {
     const gr = g.createLinearGradient(x, y, x + w, y + h);
-    gr.addColorStop(0, '#3A1C78'); gr.addColorStop(1, '#FF3B6B');
+    gr.addColorStop(0, '#2A2F38'); gr.addColorStop(1, '#4A5262');
     g.fillStyle = gr; g.fillRect(x, y, w, h);
   } else {
     g.imageSmoothingEnabled = true;
@@ -115,7 +115,7 @@ function cardFace(g, card, w, h) {
   const s = w / 240, b = 9 * s, arc = 22 * s, c = RAR[card.r].c;
   rr(g, b, b, w - 2 * b, h - 2 * b, arc * .6);
   const gr = g.createLinearGradient(0, b, 0, h * .75);
-  gr.addColorStop(0, rgb(mix(c, BLACK, .7))); gr.addColorStop(1, '#120c1e');
+  gr.addColorStop(0, rgb(mix(c, BLACK, .7))); gr.addColorStop(1, '#121418');
   g.fillStyle = gr; g.fill();
   g.lineWidth = 1.2 * s; g.strokeStyle = 'rgba(0,0,0,.5)'; g.stroke();
 
@@ -187,11 +187,11 @@ function backBase(g, w, h) {
   const s = w / 240, arc = 22 * s, b = 9 * s;
   rr(g, 0, 0, w, h, arc);
   const bg = g.createLinearGradient(0, 0, w, h);
-  bg.addColorStop(0, '#9A6CFF'); bg.addColorStop(1, '#FF4FA3');
+  bg.addColorStop(0, '#E2B862'); bg.addColorStop(1, '#7A5418');
   g.fillStyle = bg; g.fill();
   rr(g, b, b, w - 2 * b, h - 2 * b, arc * .6);
   const ig = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w * .8);
-  ig.addColorStop(0, '#3E1E80'); ig.addColorStop(1, '#140A2E');
+  ig.addColorStop(0, '#2A2F38'); ig.addColorStop(1, '#111317');
   g.fillStyle = ig; g.fill();
   g.save(); g.clip();
   g.strokeStyle = 'rgba(255,255,255,.06)'; g.lineWidth = 1 * s;
@@ -200,11 +200,11 @@ function backBase(g, w, h) {
   g.stroke(); g.restore();
   const cx = w / 2, cy = h / 2 - 10 * s, L = 50 * s;
   const lg = g.createLinearGradient(cx - L, cy - L, cx + L, cy + L);
-  lg.addColorStop(0, '#FF4FA3'); lg.addColorStop(1, '#7B3CFF');
+  lg.addColorStop(0, '#3A414E'); lg.addColorStop(1, '#1B1F26');
   g.beginPath(); g.arc(cx, cy, L, 0, Math.PI * 2); g.fillStyle = lg; g.fill();
   g.lineWidth = 2 * s; g.strokeStyle = 'rgba(255,255,255,.6)'; g.stroke();
   g.font = font(800, 26 * s); otext(g, 'SIGMA', cx, cy + 2 * s, '#fff', INKS, 5 * s);
-  g.font = font(800, 24 * s); otext(g, '67 RNG', cx, h / 2 + 95 * s, ROSE_L, INKS, 5 * s);
+  g.font = font(800, 24 * s); otext(g, '67 RNG', cx, h / 2 + 95 * s, GOLD_L, INKS, 5 * s);
   g.fillStyle = 'rgba(255,255,255,.55)';
   const m = b + 18 * s;
   for (const [px, py] of [[m, m], [w - m, m], [m, h - m], [w - m, h - m]]) { star(g, px, py, 7 * s, 2.5 * s, 4, 0); g.fill(); }
@@ -216,15 +216,15 @@ function drawBack(g, x, y, w, h, t, hintR, strength) {
   g.drawImage(cached('back', w, h, gg => backBase(gg, w, h)), x, y, w, h);
   g.save();
   g.translate(x + w / 2, y + h / 2 - 10 * s); g.rotate(t * .6);
-  g.setLineDash([10 * s, 8 * s]); g.lineWidth = 3 * s; g.lineCap = 'round'; g.strokeStyle = ROSE_L;
+  g.setLineDash([10 * s, 8 * s]); g.lineWidth = 3 * s; g.lineCap = 'round'; g.strokeStyle = GOLD_L;
   g.beginPath(); g.arc(0, 0, 64 * s, 0, Math.PI * 2); g.stroke();
   g.restore();
 }
 function drawLocked(g, r, x, y, w, h, t) {
   const s = w / 240, arc = 22 * s, b = 9 * s, c = RAR[r].c;
   rr(g, x + 3 * s, y + 8 * s, w, h, arc); g.fillStyle = 'rgba(0,0,0,.3)'; g.fill();
-  rr(g, x, y, w, h, arc); g.fillStyle = rgb(mix(c, [42, 36, 56], .65)); g.fill();
-  rr(g, x + b, y + b, w - 2 * b, h - 2 * b, arc * .6); g.fillStyle = '#15101f'; g.fill();
+  rr(g, x, y, w, h, arc); g.fillStyle = rgb(mix(c, [40, 44, 52], .65)); g.fill();
+  rr(g, x + b, y + b, w - 2 * b, h - 2 * b, arc * .6); g.fillStyle = '#14161A'; g.fill();
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = font(800, 120 * s); g.fillStyle = `rgba(255,255,255,${.1 + .08 * (.5 + .5 * Math.sin(t * 2))})`;
   g.fillText('?', x + w / 2, y + h * .5);

@@ -11,10 +11,10 @@ class Collection {
     this.L = {};
     this.back = new Btn('RETOUR', ...BTN.alt, () => game.go(new Home()));
     this.sellAll = new Btn('VENDRE LES DOUBLONS', ...BTN.sell, () => this.doSellAll(),
-      { onDisabled: () => game.toast('Aucun doublon à vendre', VIOLET_L) });
+      { onDisabled: () => game.toast('Aucun doublon à vendre', STEEL_L) });
     this.sellOne = new Btn('VENDRE 1', ...BTN.sell, () => this.doSellOne(),
-      { onDisabled: () => game.toast('Cette carte est invendable !', ROSE_L) });
-    this.close = new Btn('FERMER', [120, 110, 160], [70, 60, 110], () => { this.closing = true; });
+      { onDisabled: () => game.toast('Cette carte est invendable !', GOLD_L) });
+    this.close = new Btn('FERMER', [72, 78, 90], [40, 44, 52], () => { this.closing = true; });
     // Onglet « toutes les cartes » : on voit et on inspecte tout, même ce qu'on n'a pas encore
     this.all = false;
     this.tab = new Btn('TOUTES LES CARTES', ...BTN.alt, () => this.toggleAll());
@@ -159,7 +159,7 @@ class Collection {
           this.sellOne.appear = 0; this.close.appear = 0;
           this.parts.burst(x, y, partCol(c.r), 30, 80, 300, 'glow');
         } else if (c.id === SECRET_CARD) this.askSecret(c, x, y);
-        else game.toast('Pas encore trouvée !', VIOLET_L);
+        else game.toast('Pas encore trouvée !', STEEL_L);
       }
     });
   }
@@ -168,14 +168,14 @@ class Collection {
     setTimeout(() => { // laisse le clic se terminer avant d'ouvrir la boîte
       const code = window.prompt('Pas encore trouvée !\nUn code, peut-être ?', '');
       if (code === null) return;
-      if (code.trim() !== SECRET_CODE) { game.toast('Code faux…', ROSE_TXT); return; }
-      if (state.secretClaimed) { game.toast('Code déjà utilisé !', ROSE_TXT); return; }
+      if (code.trim() !== SECRET_CODE) { game.toast('Code faux…', GOLD_TXT); return; }
+      if (state.secretClaimed) { game.toast('Code déjà utilisé !', GOLD_TXT); return; }
       state.secretClaimed = true; // le code ne marche qu'une seule fois
       state.counts[c.id] = count(c.id) + 1;
       save();
-      this.parts.burst(x, y, THEME.roseLight, 120, 160, 700, 'star');
+      this.parts.burst(x, y, THEME.goldLight, 120, 160, 700, 'star');
       this.parts.burst(x, y, partCol(c.r), 80, 120, 500, 'glow');
-      game.toast('✨ ' + c.name + ' débloqué ! ✨', ROSE_L);
+      game.toast('✨ ' + c.name + ' débloqué ! ✨', GOLD_L);
     }, 0);
   }
   drag(dy) { if (this.zoom < 0) { this.target = clamp(this.target - dy, 0, this.L.maxScroll); this.scroll = this.target; } }
@@ -197,7 +197,7 @@ class Collection {
     const P = L.P;
     g.font = font(800, P ? 44 : 42);
     const tg = g.createLinearGradient(0, 70, 0, 110);
-    tg.addColorStop(0, '#F3E8FF'); tg.addColorStop(1, '#FF8AD8');
+    tg.addColorStop(0, '#FFFFFF'); tg.addColorStop(1, '#E8C27A');
     otext(g, this.all ? 'TOUTES LES CARTES' : 'MA COLLECTION', 24, P ? 100 : 76, tg, INKS, 7, 'left');
     const owned = uniqueOwned();
     g.font = font(600, 16); g.fillStyle = 'rgba(255,255,255,.75)'; g.textAlign = 'left'; g.textBaseline = 'middle';
@@ -209,14 +209,14 @@ class Collection {
     if (prog > .01) {
       rr(g, 24, by, bw * prog, 10, 5);
       const pg = g.createLinearGradient(24, 0, 24 + bw, 0);
-      pg.addColorStop(0, '#8A3FFF'); pg.addColorStop(1, '#FF3FA4');
+      pg.addColorStop(0, '#8C621C'); pg.addColorStop(1, '#E8B865');
       g.fillStyle = pg; g.fill();
     }
     coinChip(g, W - 16, 16, true);
     this.sellAll.draw(g, t);
     // Bas
     const fg = g.createLinearGradient(0, H - L.foot - 20, 0, H);
-    fg.addColorStop(0, 'rgba(14,8,30,0)'); fg.addColorStop(.4, 'rgba(14,8,30,.85)'); fg.addColorStop(1, 'rgba(14,8,30,.95)');
+    fg.addColorStop(0, 'rgba(15,17,20,0)'); fg.addColorStop(.4, 'rgba(15,17,20,.85)'); fg.addColorStop(1, 'rgba(15,17,20,.95)');
     g.fillStyle = fg; g.fillRect(0, H - L.foot - 20, W, L.foot + 20);
     this.back.draw(g, t); this.tab.draw(g, t);
     if (this.zoom >= 0) this.drawZoom(g);
@@ -239,7 +239,7 @@ class Collection {
   }
   drawRates(g, y) {
     const L = this.L, x = (W - L.panelW) / 2, w = L.panelW;
-    rr(g, x, y, w, L.panelH, 22); g.fillStyle = 'rgba(20,12,40,.8)'; g.fill();
+    rr(g, x, y, w, L.panelH, 22); g.fillStyle = PANEL; g.fill();
     g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,.15)'; g.stroke();
     g.font = font(800, 20); g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle';
     g.fillText('TAUX DE DROP ET REVENTE', x + 22, y + 32);
@@ -262,7 +262,7 @@ class Collection {
   drawZoom(g) {
     const L = this.L, card = this.cards[this.zoom], t = this.t, k = rank(card.r);
     const z = this.zt, e = this.closing ? eio(z) : eob(z), f = clamp(z);
-    g.fillStyle = `rgba(5,2,15,${.92 * f})`; g.fillRect(0, 0, W, H);
+    g.fillStyle = `rgba(5,6,8,${.92 * f})`; g.fillRect(0, 0, W, H);
     const cf = a => glowStyle(card.r, t, a);
     if (k >= 1) radialGlow(g, L.zx, L.zy, L.zh * .75 * f, cf, .35);
     if (k >= 3) rays(g, L.zx, L.zy, L.zh * .95 * f, t * .4, cf, .25, 18);

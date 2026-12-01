@@ -14,7 +14,7 @@ function packBase(g, w, h) {
   const s = w / 210, cx = w / 2, cy = h / 2;
   packPath(g, 0, 0, w, h);
   const foil = g.createLinearGradient(0, 0, w, h);
-  foil.addColorStop(0, '#5B2BFF'); foil.addColorStop(.38, '#9B3BFF'); foil.addColorStop(.72, '#D63BC8'); foil.addColorStop(1, '#FF4FA3');
+  foil.addColorStop(0, '#3A414E'); foil.addColorStop(.45, '#262B34'); foil.addColorStop(.8, '#1A1D23'); foil.addColorStop(1, '#5A4320');
   g.fillStyle = foil; g.fill();
   g.save(); g.clip();
   g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 6 * s; g.beginPath();
@@ -28,20 +28,20 @@ function packBase(g, w, h) {
   g.restore();
   const ly = cy - 34 * s, r = 56 * s;
   radialGlow(g, cx, ly, r * 1.6, a => `rgba(255,255,255,${a})`, .25);
-  g.beginPath(); g.arc(cx, ly, r, 0, Math.PI * 2); g.fillStyle = 'rgba(26,16,38,.55)'; g.fill();
-  g.lineWidth = 3 * s; g.strokeStyle = ROSE_L; g.stroke();
+  g.beginPath(); g.arc(cx, ly, r, 0, Math.PI * 2); g.fillStyle = 'rgba(14,16,20,.55)'; g.fill();
+  g.lineWidth = 3 * s; g.strokeStyle = GOLD_L; g.stroke();
   g.font = font(800, 32 * s); otext(g, 'SIGMA', cx, ly + 3 * s, '#fff', INKS, 6 * s);
   g.font = font(800, 40 * s);
   const mg = g.createLinearGradient(0, cy + 35 * s, 0, cy + 70 * s);
-  mg.addColorStop(0, '#FFE6F5'); mg.addColorStop(1, '#FF6FC0');
+  mg.addColorStop(0, '#FFF1CC'); mg.addColorStop(1, '#D6A240');
   otext(g, '67 RNG', cx, cy + 52 * s, mg, INKS, 7 * s);
   g.font = font(800, 18 * s); otext(g, 'BOOSTER', cx, cy + 80 * s, '#fff', INKS, 5 * s);
   const label = PER_BOOSTER + ' CARTES';
   g.font = font(800, 13 * s);
   const pw = g.measureText(label).width + 24 * s, ph = 23 * s;
   rr(g, cx - pw / 2, cy + 96 * s, pw, ph, ph / 2); g.fillStyle = INKS; g.fill();
-  g.lineWidth = 1.2 * s; g.strokeStyle = ROSE_L; g.stroke();
-  g.fillStyle = ROSE_L; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 1.2 * s; g.strokeStyle = GOLD_L; g.stroke();
+  g.fillStyle = GOLD_L; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(label, cx, cy + 96 * s + ph / 2 + 1 * s);
   packPath(g, 0, 0, w, h); g.lineWidth = 1.5 * s; g.strokeStyle = 'rgba(255,255,255,.4)'; g.stroke();
 }

@@ -31,7 +31,7 @@ const game = {
     this.screen.draw(g);
     this.drawFlyers(g);
     this.drawToasts(g);
-    if (this.fade > 0) { g.fillStyle = `rgba(7,4,15,${this.fade})`; g.fillRect(0, 0, W, H); }
+    if (this.fade > 0) { g.fillStyle = `rgba(6,7,9,${this.fade})`; g.fillRect(0, 0, W, H); }
   },
   click(x, y) { if (!this.fd) this.screen.click(x, y); },
   drag(dy) { if (!this.fd && this.screen.drag) this.screen.drag(dy); },
@@ -63,7 +63,7 @@ const game = {
       g.save(); g.globalAlpha = a;
       g.font = font(800, 21);
       const tw = g.measureText(t.msg).width + 44;
-      rr(g, W / 2 - tw / 2, y - 24, tw, 48, 24); g.fillStyle = 'rgba(20,12,40,.94)'; g.fill();
+      rr(g, W / 2 - tw / 2, y - 24, tw, 48, 24); g.fillStyle = PANEL; g.fill();
       g.lineWidth = 2; g.strokeStyle = t.col; g.stroke();
       g.fillStyle = t.col; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(t.msg, W / 2, y + 2);

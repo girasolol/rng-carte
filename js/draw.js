@@ -9,21 +9,24 @@ const eio = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const eob = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
 const approach = (c, tg, sp, dt) => c + (tg - c) * Math.min(1, sp * dt);
 
-const WHITE = [255, 255, 255], BLACK = [0, 0, 0], INK = [26, 16, 38];
-const INKS = 'rgb(26,16,38)';
-const GOLD = [255, 210, 77]; // réservé aux MemeCoins
+const WHITE = [255, 255, 255], BLACK = [0, 0, 0], INK = [14, 16, 20];
+const INKS = 'rgb(14,16,20)';
+const GOLD = [255, 210, 77]; // MemeCoins
 
-// Thème du site : 2 teintes seulement, violet et rose (les raretés gardent leurs propres couleurs).
+// Thème du site : fond anthracite + 2 teintes, or et gris acier (les raretés gardent leurs propres couleurs).
+// Pour changer l'ambiance du site, c'est ici.
 const THEME = {
-  violet: [138, 63, 255], violetDark: [84, 36, 190], violetLight: [201, 184, 255],
-  rose: [255, 63, 164], roseDark: [196, 36, 128], roseLight: [255, 176, 218],
+  gold: [214, 162, 64], goldDark: [140, 98, 28], goldLight: [244, 216, 150],
+  steel: [96, 108, 128], steelDark: [46, 52, 64], steelLight: [184, 192, 206],
 };
-const VIOLET_L = '#C9B8FF', ROSE_L = '#FFB0DA', ROSE_TXT = '#FF9AD5';
+const STEEL_L = '#B8C0CE', GOLD_L = '#F4D896', GOLD_TXT = '#E8B865';
+const BG_TOP = '#0F1114', BG_BOTTOM = '#191C22';   // fond
+const PANEL = 'rgba(22,25,31,.9)';                 // panneaux, messages, compteurs
 /** Couleurs des boutons : [haut-gauche, bas-droite] */
 const BTN = {
-  main: [THEME.rose, THEME.violet],          // action principale
-  alt: [[160, 100, 255], THEME.violetDark],  // navigation
-  sell: [[255, 120, 196], THEME.roseDark],   // vendre / acheter
+  main: [THEME.gold, THEME.goldDark],        // action principale
+  alt: [THEME.steel, THEME.steelDark],       // navigation
+  sell: [[226, 186, 100], [120, 84, 26]],    // vendre / acheter
 };
 const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 const mix = (a, b, t) => [0, 1, 2].map(i => Math.round(a[i] + (b[i] - a[i]) * t));
