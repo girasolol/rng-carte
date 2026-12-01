@@ -20,8 +20,6 @@ const CARDS = [
     desc: "Un mec à lunettes rondes, bouche grande ouverte et yeux écarquillés, devant un fond arc-en-ciel qui pète. Choqué par absolument tout." },
   { id: 'conference_presse', name: 'Le Mur des Micros', r: 'EPIQUE', atk: 62, def: 70, whole: false, fx: .5, fy: .5,
     desc: "Un homme imposant en costume sombre, encerclé par une forêt de micros de journalistes. Il fixe la caméra, calme, pas impressionné du tout." },
-  { id: 'lucas_blaser', name: 'Lucas Blaser', r: 'LEGENDAIRE', atk: 84, def: 77, whole: false, fx: .5, fy: .45,
-    desc: "Un portrait tout pixelisé façon caméra thermique : cheveux roses et orange, petit sourire en coin et gros pull bleu vif sur fond blanc." },
   { id: 'regard_noir', name: 'Le Regard Qui Tue', r: 'LEGENDAIRE', atk: 88, def: 79, whole: false, fx: .8, fy: .5,
     desc: "Gros plan sur un homme blond en costume, sourcils froncés et regard noir qui transperce l'objectif. Fond gris, ambiance glaciale." },
   { id: 'breddie_mercury', name: 'Breddie Mercury', r: 'MYTHIQUE', atk: 97, def: 94, whole: true, fx: .5, fy: .5,
