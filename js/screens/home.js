@@ -67,8 +67,11 @@ class Home {
     this.flash = Math.max(0, this.flash - dt * 1.5);
   }
   drawTitle(g) {
-    const title = 'RNG MEME', L = this.L, size = L.P ? 76 : 78;
+    const title = 'SIGMA 67 RNG', L = this.L;
+    let size = L.P ? 76 : 78;
     g.font = font(800, size);
+    const tw = g.measureText(title).width;
+    if (tw > W - 40) { size *= (W - 40) / tw; g.font = font(800, size); }
     let x = W / 2 - g.measureText(title).width / 2;
     for (let i = 0; i < title.length; i++) {
       const ch = title[i], cw = g.measureText(ch).width;

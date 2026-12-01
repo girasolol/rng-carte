@@ -3,11 +3,12 @@
 // C'est ICI que tu ajoutes un mème ou que tu changes les prix.
 
 const RAR = {
-  COMMUN:     { label: 'Commun',     c: [184, 192, 204], rate: 50, min: 10, max: 30,  stars: 1, sell: 5 },
-  RARE:       { label: 'Rare',       c: [61, 165, 255],  rate: 28, min: 31, max: 50,  stars: 2, sell: 15 },
-  EPIQUE:     { label: 'Épique',     c: [180, 92, 255],  rate: 14, min: 51, max: 70,  stars: 3, sell: 40 },
-  LEGENDAIRE: { label: 'Légendaire', c: [255, 199, 44],  rate: 6,  min: 71, max: 90,  stars: 4, sell: 120 },
-  MYTHIQUE:   { label: 'Mythique',   c: [255, 59, 107],  rate: 2,  min: 91, max: 100, stars: 5, sell: 400 },
+  COMMUN:     { label: 'Commun',     c: [184, 192, 204], rate: 49.5, min: 10, max: 30,  stars: 1, sell: 5 },
+  RARE:       { label: 'Rare',       c: [61, 165, 255],  rate: 28,   min: 31, max: 50,  stars: 2, sell: 15 },
+  EPIQUE:     { label: 'Épique',     c: [180, 92, 255],  rate: 14,   min: 51, max: 70,  stars: 3, sell: 40 },
+  LEGENDAIRE: { label: 'Légendaire', c: [255, 199, 44],  rate: 6,    min: 71, max: 90,  stars: 4, sell: 120 },
+  MYTHIQUE:   { label: 'Mythique',   c: [255, 59, 107],  rate: 2,    min: 91, max: 100, stars: 5, sell: 400 },
+  DIVIN:      { label: 'Divin',      c: [255, 236, 160], rate: 0.5,  min: 101, max: 150, stars: 6, sell: 2000 },
 };
 const ORDER = Object.keys(RAR);
 const rank = r => ORDER.indexOf(r);
@@ -24,7 +25,18 @@ const CARDS = [
     desc: "Gros plan sur un homme blond en costume, sourcils froncés et regard noir qui transperce l'objectif. Fond gris, ambiance glaciale." },
   { id: 'breddie_mercury', name: 'Breddie Mercury', r: 'MYTHIQUE', atk: 97, def: 94, whole: true, fx: .5, fy: .5,
     desc: "Une tranche de pain de mie avec un visage moustachu, et en dessous des jeux de mots de boulanger comme « is this the real loaf? »." },
+  { id: 'tk_78', name: 'TK 78', r: 'RARE', atk: 41, def: 38, whole: false, fx: .5, fy: .4,
+    desc: "Un mec trempé qui sort la tête de l'eau, lunettes de piscine noires et vertes et pince-nez sur le nez. Fond tout noir, regard impossible à lire." },
+  { id: 'asterion', name: 'Asterion', r: 'EPIQUE', atk: 58, def: 64, whole: false, fx: .5, fy: .4,
+    desc: "Un barbu en sweat rouge, petit sourire en coin, devant des étagères remplies de jeux vidéo, de consoles et de peluches Sonic." },
+  { id: 'raphael_glucksmann', name: 'Raphaël Glucksmann', r: 'LEGENDAIRE', atk: 79, def: 83, whole: true, fx: .5, fy: .5,
+    desc: "Un homme en costume qui marche tout seul au milieu d'un immense champ moissonné, avec une éolienne au loin et un ciel bien gris." },
+  { id: 'francis_lalanne', name: 'Francis Lalanne', r: 'MYTHIQUE', atk: 93, def: 96, whole: false, fx: .5, fy: .2,
+    desc: "Cheveux longs noirs, barbe et veste militaire à galons argentés : il pose fièrement avec son recueil de poèmes « Le droit de résister »." },
+  { id: 'son_goku', name: 'Son Goku', r: 'DIVIN', atk: 150, def: 140, whole: false, fx: .5, fy: .3,
+    desc: "Le guerrier le plus puissant de l'univers… au volant d'un vieux tracteur orange tout rouillé, l'air tranquille. Même les dieux font les moissons." },
 ];
+const SECRET_CARD = 'son_goku', SECRET_CODE = '67';
 for (const c of CARDS) {
   const R = RAR[c.r];
   if (c.atk < R.min || c.atk > R.max || c.def < R.min || c.def > R.max) console.warn('Stats hors plage :', c.name);

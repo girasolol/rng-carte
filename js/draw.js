@@ -15,7 +15,11 @@ const GOLD = [255, 210, 77];
 const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 const mix = (a, b, t) => [0, 1, 2].map(i => Math.round(a[i] + (b[i] - a[i]) * t));
 const hsl = (h, s = 85, l = 62, a = 1) => `hsla(${(((h % 1) + 1) % 1) * 360},${s}%,${l}%,${a})`;
-const glowStyle = (r, t, a) => r === 'MYTHIQUE' ? hsl(t * .25, 85, 62, a) : rgb(RAR[r].c, a);
+const glowStyle = (r, t, a) => r === 'MYTHIQUE' ? hsl(t * .25, 85, 62, a)
+  : r === 'DIVIN' ? hsl(.13, 100, 72 + 16 * Math.sin(t * 3), a) // or qui pulse vers le blanc
+  : rgb(RAR[r].c, a);
+/** Couleur des particules d'une rareté (null = arc-en-ciel) */
+const partCol = r => r === 'MYTHIQUE' ? null : RAR[r].c;
 
 const FONT = '"Baloo 2", "Arial Rounded MT Bold", system-ui, sans-serif';
 const font = (w, s) => `${w} ${s}px ${FONT}`;

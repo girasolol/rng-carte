@@ -68,11 +68,11 @@ class Collection {
         const card = this.cards[this.zoom], k = rank(card.r);
         if (!this.closing && k >= 2) {
           this.zspk += dt;
-          const iv = [1, 1, .14, .07, .04][k];
+          const iv = [1, 1, .14, .07, .04, .02][k];
           while (this.zspk > iv) {
             this.zspk -= iv;
             this.parts.emit(L.zx + (Math.random() - .5) * L.zw * 1.2, L.zy + (Math.random() - .5) * L.zh * 1.1,
-              0, -30 - Math.random() * 50, k === 4 ? null : RAR[card.r].c, 'star');
+              0, -30 - Math.random() * 50, partCol(card.r), 'star');
           }
         }
         const n = count(card.id), val = RAR[card.r].sell;
@@ -136,10 +136,24 @@ class Collection {
         if (count(c.id) > 0) {
           this.zoom = i; this.zt = 0; this.closing = false; this.confirm = 0;
           this.sellOne.appear = 0; this.close.appear = 0;
-          this.parts.burst(x, y, c.r === 'MYTHIQUE' ? null : RAR[c.r].c, 30, 80, 300, 'glow');
-        } else game.toast('Pas encore trouvée !', '#C9B8FF');
+          this.parts.burst(x, y, partCol(c.r), 30, 80, 300, 'glow');
+        } else if (c.id === SECRET_CARD) this.askSecret(c, x, y);
+        else game.toast('Pas encore trouvée !', '#C9B8FF');
       }
     });
+  }
+  /** Easter egg : on clique sur la carte divine verrouillée et on tape le code secret. */
+  askSecret(c, x, y) {
+    setTimeout(() => { // laisse le clic se terminer avant d'ouvrir la boîte
+      const code = window.prompt('Pas encore trouvée !\nUn code, peut-être ?', '');
+      if (code === null) return;
+      if (code.trim() !== SECRET_CODE) { game.toast('Code faux…', '#FF8A8A'); return; }
+      state.counts[c.id] = count(c.id) + 1;
+      save();
+      this.parts.burst(x, y, GOLD, 120, 160, 700, 'star');
+      this.parts.burst(x, y, partCol(c.r), 80, 120, 500, 'glow');
+      game.toast('✨ ' + c.name + ' débloqué ! ✨', '#FFE58A');
+    }, 0);
   }
   drag(dy) { if (this.zoom < 0) { this.target = clamp(this.target - dy, 0, this.L.maxScroll); this.scroll = this.target; } }
   key(k) {
@@ -207,7 +221,7 @@ class Collection {
     g.fillText('TAUX DE DROP ET REVENTE', x + 22, y + 32);
     let ry = y + 64;
     for (const r of ORDER) {
-      const R = RAR[r], colS = r === 'MYTHIQUE' ? hsl(this.t * .25) : rgb(R.c);
+      const R = RAR[r], colS = r === 'MYTHIQUE' || r === 'DIVIN' ? glowStyle(r, this.t, 1) : rgb(R.c);
       radialGlow(g, x + 30, ry + 12, 16, a => glowStyle(r, this.t, a), .6);
       g.beginPath(); g.arc(x + 30, ry + 12, 6, 0, Math.PI * 2); g.fillStyle = colS; g.fill();
       g.font = font(800, 17); g.fillStyle = colS; g.textAlign = 'left'; g.fillText(R.label, x + 48, ry + 10);
@@ -259,7 +273,7 @@ class Collection {
       g.font = font(800, 15); g.fillStyle = 'rgba(255,255,255,.8)'; g.textAlign = 'left'; g.fillText(label, x, y);
       g.font = font(800, 22); g.fillStyle = '#fff'; g.textAlign = 'right'; g.fillText(String(v), x + w, y - 1);
       rr(g, x, y + 14, w, 14, 7); g.fillStyle = 'rgba(255,255,255,.12)'; g.fill();
-      const fw = w * v / 100 * eoc(f);
+      const fw = w * Math.min(1, v / 100) * eoc(f);
       if (fw > 4) {
         glowRR(g, x, y + 14, fw, 14, 7, a => rgb(c, a), .5, 6);
         rr(g, x, y + 14, fw, 14, 7);

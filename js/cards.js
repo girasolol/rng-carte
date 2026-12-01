@@ -6,6 +6,8 @@ function borderPaint(g, r, x, y, w, h, t) {
   const gr = g.createLinearGradient(x, y, x + w, y + h);
   if (r === 'MYTHIQUE') {
     for (let i = 0; i <= 6; i++) gr.addColorStop(i / 6, hsl(t * .3 + i / 6));
+  } else if (r === 'DIVIN') { // or et blanc qui défilent
+    for (let i = 0; i <= 8; i++) gr.addColorStop(i / 8, hsl(.12 + .03 * Math.sin(t * 2 + i), 100, 60 + 32 * (.5 + .5 * Math.sin(t * 4 + i * 1.3))));
   } else if (r === 'LEGENDAIRE' || r === 'EPIQUE') {
     const p = ((t * (r === 'LEGENDAIRE' ? .45 : .28)) % 1.6) - .3;
     const dark = rgb(mix(c, BLACK, .35)), base = rgb(c), light = rgb(mix(c, WHITE, r === 'LEGENDAIRE' ? .75 : .5));
@@ -26,6 +28,7 @@ function staticPillPaint(g, r, x, y, w, h) {
   const c = RAR[r].c;
   const gr = g.createLinearGradient(x, y, x + w, y + h);
   if (r === 'MYTHIQUE') for (let i = 0; i <= 6; i++) gr.addColorStop(i / 6, hsl(i / 6));
+  else if (r === 'DIVIN') { gr.addColorStop(0, '#FFC72C'); gr.addColorStop(.5, '#FFFFFF'); gr.addColorStop(1, '#FFC72C'); }
   else { gr.addColorStop(0, rgb(mix(c, WHITE, .35))); gr.addColorStop(1, rgb(mix(c, BLACK, .15))); }
   return gr;
 }
@@ -144,27 +147,31 @@ function drawFront(g, card, x, y, w, h, t) {
   const s = w / 240, arc = 22 * s, k = rank(card.r);
   rr(g, x + 3 * s, y + 8 * s, w, h, arc); g.fillStyle = 'rgba(0,0,0,.35)'; g.fill();
   const pulse = .5 + .5 * Math.sin(t * 3);
-  const gs = [0, .35, .5 + .25 * pulse, .7 + .3 * pulse, .85 + .15 * pulse][k];
-  glowRR(g, x, y, w, h, arc, a => glowStyle(card.r, t, a), gs, 16 * s);
+  const gs = [0, .35, .5 + .25 * pulse, .7 + .3 * pulse, .85 + .15 * pulse, 1.3 + .4 * pulse][k];
+  glowRR(g, x, y, w, h, arc, a => glowStyle(card.r, t, a), gs, (k === 5 ? 24 : 16) * s);
   rr(g, x, y, w, h, arc); g.fillStyle = borderPaint(g, card.r, x, y, w, h, t); g.fill();
   g.drawImage(cached('f:' + card.id, w, h, gg => cardFace(gg, card, w, h)), x, y, w, h);
 
   if (k >= 2) { // reflet holographique
     g.save();
     rr(g, x, y, w, h, arc); g.clip();
-    const per = k === 4 ? 2.4 : 3.4, p = (t % per) / per, bx = x - w * 1.2 + p * w * 3.4;
+    const per = [0, 0, 3.4, 3.4, 2.4, 1.8][k], p = (t % per) / per, bx = x - w * 1.2 + p * w * 3.4;
     const gr = g.createLinearGradient(bx, y, bx + w * .7, y + h * .45);
-    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,.3)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, `rgba(255,255,255,${k === 5 ? .45 : .3})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = gr; g.fillRect(x, y, w, h);
     if (k === 4) {
       const rb = g.createLinearGradient(x, y, x + w, y + h);
       for (let i = 0; i <= 6; i++) rb.addColorStop(i / 6, hsl(t * .2 + i / 6, 90, 60, .1));
       g.fillStyle = rb; g.fillRect(x, y, w, h);
+    } else if (k === 5) { // lumière divine qui descend d'en haut
+      const dv = g.createLinearGradient(0, y, 0, y + h);
+      dv.addColorStop(0, `rgba(255,236,160,${.22 + .1 * pulse})`); dv.addColorStop(.5, 'rgba(255,236,160,0)');
+      g.fillStyle = dv; g.fillRect(x, y, w, h);
     }
     g.restore();
   }
   if (k >= 3) { // étoiles qui scintillent
-    const n = k === 4 ? 8 : 5;
+    const n = [0, 0, 0, 5, 8, 12][k];
     for (let i = 0; i < n; i++) {
       const tw = Math.sin(t * 2.6 + i * 2.1);
       if (tw <= .05) continue;
@@ -196,8 +203,8 @@ function backBase(g, w, h) {
   lg.addColorStop(0, '#FF4FA3'); lg.addColorStop(1, '#7B3CFF');
   g.beginPath(); g.arc(cx, cy, L, 0, Math.PI * 2); g.fillStyle = lg; g.fill();
   g.lineWidth = 2 * s; g.strokeStyle = 'rgba(255,255,255,.6)'; g.stroke();
-  g.font = font(800, 34 * s); otext(g, 'RNG', cx, cy + 2 * s, '#fff', INKS, 5 * s);
-  g.font = font(800, 24 * s); otext(g, 'MEME', cx, h / 2 + 95 * s, '#FFD24D', INKS, 5 * s);
+  g.font = font(800, 26 * s); otext(g, 'SIGMA', cx, cy + 2 * s, '#fff', INKS, 5 * s);
+  g.font = font(800, 24 * s); otext(g, '67 RNG', cx, h / 2 + 95 * s, '#FFD24D', INKS, 5 * s);
   g.fillStyle = 'rgba(255,255,255,.55)';
   const m = b + 18 * s;
   for (const [px, py] of [[m, m], [w - m, m], [m, h - m], [w - m, h - m]]) { star(g, px, py, 7 * s, 2.5 * s, 4, 0); g.fill(); }

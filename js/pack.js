@@ -30,11 +30,11 @@ function packBase(g, w, h) {
   radialGlow(g, cx, ly, r * 1.6, a => `rgba(255,255,255,${a})`, .25);
   g.beginPath(); g.arc(cx, ly, r, 0, Math.PI * 2); g.fillStyle = 'rgba(26,16,38,.55)'; g.fill();
   g.lineWidth = 3 * s; g.strokeStyle = '#FFD24D'; g.stroke();
-  g.font = font(800, 42 * s); otext(g, 'RNG', cx, ly + 3 * s, '#fff', INKS, 6 * s);
+  g.font = font(800, 32 * s); otext(g, 'SIGMA', cx, ly + 3 * s, '#fff', INKS, 6 * s);
   g.font = font(800, 40 * s);
   const mg = g.createLinearGradient(0, cy + 35 * s, 0, cy + 70 * s);
   mg.addColorStop(0, '#FFF3B0'); mg.addColorStop(1, '#FFB020');
-  otext(g, 'MEME', cx, cy + 52 * s, mg, INKS, 7 * s);
+  otext(g, '67 RNG', cx, cy + 52 * s, mg, INKS, 7 * s);
   g.font = font(800, 18 * s); otext(g, 'BOOSTER', cx, cy + 80 * s, '#fff', INKS, 5 * s);
   const label = PER_BOOSTER + ' CARTES';
   g.font = font(800, 13 * s);

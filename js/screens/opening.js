@@ -69,11 +69,11 @@ class Opening {
       const k = rank(s.d.card.r);
       if (s.done && k >= 3 && !s.sold) {
         s.spk += dt;
-        const iv = k === 4 ? .05 : .09;
+        const iv = [0, 0, 0, .09, .05, .03][k];
         while (s.spk > iv) {
           s.spk -= iv;
           this.parts.emit(s.x + (Math.random() - .5) * this.L.cw * 1.1, s.y + (Math.random() - .5) * this.L.ch * 1.1,
-            0, -40 - Math.random() * 40, k === 4 ? null : RAR[s.d.card.r].c, 'star');
+            0, -40 - Math.random() * 40, partCol(s.d.card.r), 'star');
         }
       }
     });
@@ -93,7 +93,7 @@ class Opening {
     const k = clamp((this.t - .4) / (TEAR - .4));
     if (k <= 0) return;
     this.leak += dt;
-    const iv = .1 - .08 * k, col = this.best === 'MYTHIQUE' ? null : RAR[this.best].c;
+    const iv = .1 - .08 * k, col = partCol(this.best);
     while (this.leak > iv) {
       this.leak -= iv;
       const a = Math.random() * Math.PI * 2, sp = 120 + Math.random() * 220 * k;
@@ -103,19 +103,20 @@ class Opening {
   }
   tear() {
     this.torn = true; this.flash = 1; this.shake = 1;
-    const col = this.best === 'MYTHIQUE' ? null : RAR[this.best].c;
+    const col = partCol(this.best);
     this.parts.burst(W / 2, H / 2, col, 110, 150, 750, 'glow');
     this.parts.burst(W / 2, H / 2, WHITE, 45, 100, 520, 'star');
   }
   revealFx(s) {
     s.done = true;
-    const r = s.d.card.r, k = rank(r), col = r === 'MYTHIQUE' ? null : RAR[r].c;
-    this.parts.burst(s.x, s.y, col, [25, 45, 80, 130, 190][k], 120, 380 + k * 90, 'glow');
+    const r = s.d.card.r, k = rank(r), col = partCol(r);
+    this.parts.burst(s.x, s.y, col, [25, 45, 80, 130, 190, 260][k], 120, 380 + k * 90, 'glow');
     if (k >= 1) this.parts.burst(s.x, s.y, WHITE, 10 + k * 10, 80, 320, 'star');
     if (k >= 2) this.parts.burst(s.x, s.y - 40, null, 30 + k * 25, 200, 620, 'conf');
-    this.shake = Math.max(this.shake, [.05, .15, .35, .7, 1][k]);
-    if (k >= 3) this.flash = Math.max(this.flash, k === 4 ? .85 : .5);
-    const txt = ['Commun', 'RARE !', 'ÉPIQUE !!', 'LÉGENDAIRE !!!', 'MYTHIQUE !!!!'][k];
+    if (k >= 5) this.parts.burst(s.x, s.y, GOLD, 80, 160, 700, 'star');
+    this.shake = Math.max(this.shake, [.05, .15, .35, .7, 1, 1.3][k]);
+    if (k >= 3) this.flash = Math.max(this.flash, [0, 0, 0, .5, .85, 1][k]);
+    const txt = ['Commun', 'RARE !', 'ÉPIQUE !!', 'LÉGENDAIRE !!!', 'MYTHIQUE !!!!', 'DIVIN !!!!!'][k];
     const py = this.L.P ? s.y : s.y - this.L.ch / 2 - 26;
     this.popups.push({ txt, x: s.x, y: py, r, start: this.t, size: 22 + k * 7 });
   }
@@ -226,7 +227,7 @@ class Opening {
     sc *= 1 + Math.sin(fe * Math.PI) * .18;
     if (front && fp >= 1) y += Math.sin(t * 2 + i) * 4;
     const k = rank(s.d.card.r);
-    const tease = this.landed(i) ? [0, .25, .45, .75, 1][k] : 0;
+    const tease = this.landed(i) ? [0, .25, .45, .75, 1, 1.2][k] : 0;
     if (!front && tease >= .75) { x += (Math.random() - .5) * 3 * tease; y += (Math.random() - .5) * 3 * tease; }
     if (s.sold) { const sp = eoc(clamp(s.soldT / .5)); sc *= 1 - .12 * sp; }
     g.save();

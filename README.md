@@ -1,6 +1,6 @@
-# RNG Meme (version web)
+# Sigma 67 RNG (version web)
 
-Jeu de cartes-mèmes dans le navigateur : boosters de 3 cartes, 5 raretés, ATK / DEF, collection, MemeCoins et revente des doublons.
+Jeu de cartes-mèmes dans le navigateur : boosters de 3 cartes, 6 raretés, ATK / DEF, collection, MemeCoins et revente des doublons.
 Fait en **HTML + CSS + JavaScript**, sans librairie.
 
 ## Organisation des fichiers
@@ -58,7 +58,7 @@ Le bouton **BOOSTER GRATUIT (TEST)** est dans `js/screens/home.js` (`this.test`)
 ```bash
 git init
 git add .
-git commit -m "Premier commit : RNG Meme"
+git commit -m "Premier commit : Sigma 67 RNG"
 git branch -M main
 git remote add origin https://github.com/TON_PSEUDO/rng-meme.git
 git push -u origin main
