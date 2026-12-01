@@ -3,7 +3,7 @@
 
 class Home {
   constructor() {
-    this.t = 0; this.parts = new Particles(); this.wasReady = freeReady();
+    this.t = 0; this.parts = new Particles(); this.wasCount = freeCount();
     this.packHover = 0; this.flash = 0; this.spark = 0; this.L = {};
     this.main = new Btn('OUVRIR', [255, 63, 164], [138, 63, 255], () => this.open(),
       { onDisabled: () => game.toast('Pas assez de MemeCoins ! Vends des doublons.', '#FFB0C8') });
@@ -30,7 +30,7 @@ class Home {
       this.test.set(W - 276, 84, 260, 44);
     }
     const r = freeReady();
-    this.main.text = r ? 'OUVRIR (GRATUIT)' : 'ACHETER';
+    this.main.text = r ? `OUVRIR (GRATUIT x${freeCount()})` : 'ACHETER';
     this.main.price = r ? 0 : BOOSTER_PRICE;
     this.main.enabled = r || state.coins >= BOOSTER_PRICE;
   }
@@ -43,13 +43,13 @@ class Home {
   overPack(x, y) { const L = this.L; return Math.abs(x - L.px) < L.pw / 2 && Math.abs(y - L.py) < L.ph / 2; }
   update(dt) {
     this.t += dt; this.lay();
-    const r = freeReady(), L = this.L;
-    if (r && !this.wasReady) {
+    const r = freeReady(), n = freeCount(), L = this.L;
+    if (n > this.wasCount) { // un booster gratuit de plus en stock
       this.flash = 1;
       this.parts.burst(L.px, L.py, GOLD, 70, 120, 460, 'star');
       this.parts.burst(L.px, L.py, null, 60, 150, 500, 'conf');
     }
-    this.wasReady = r;
+    this.wasCount = n;
     const over = this.overPack(ptr.x, ptr.y);
     this.packHover = approach(this.packHover, over ? 1 : 0, 8, dt);
     if (over) game.cursor = true;
@@ -119,16 +119,20 @@ class Home {
     this.parts.draw(g);
 
     if (r) {
+      const n = freeCount();
       g.save();
       g.translate(W / 2, L.statusY);
       const p = 1 + .05 * Math.sin(t * 5); g.scale(p, p);
-      g.font = font(800, 34);
+      const head = n > 1 ? `${n} BOOSTERS GRATUITS !` : 'BOOSTER GRATUIT PRÊT !';
+      fitFont(g, head, 800, 34, W - 40);
       const gr = g.createLinearGradient(0, -18, 0, 16);
       gr.addColorStop(0, '#FFF3B0'); gr.addColorStop(1, '#FFB020');
-      otext(g, 'BOOSTER GRATUIT PRÊT !', 0, 0, gr, INKS, 7);
+      otext(g, head, 0, 0, gr, INKS, 7);
       g.restore();
-      g.font = font(600, 16); g.fillStyle = 'rgba(255,255,255,.6)'; g.textAlign = 'center';
-      g.fillText('Touche le paquet pour l\'ouvrir', W / 2, L.statusY + 36);
+      g.font = font(600, 16); g.fillStyle = 'rgba(255,255,255,.6)'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const sub = n >= MAX_FREE ? `Stock plein (${MAX_FREE}/${MAX_FREE}) : ouvre-les !`
+        : `${n}/${MAX_FREE} en stock  •  +1 dans ${fmtTime(msLeft())}`;
+      g.fillText(sub, W / 2, L.statusY + 36);
     } else {
       g.font = font(600, 17); g.fillStyle = 'rgba(255,255,255,.7)'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText('Booster gratuit dans', W / 2, L.statusY - 16);

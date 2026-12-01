@@ -50,7 +50,7 @@ class Opening {
     for (const s of this.slots) { if (!s.done) return false; last = Math.max(last, s.flip + FLIP); }
     return this.t > last + .5;
   }
-  sellableDups() { return this.slots.filter(s => !s.d.isNew && !s.sold && count(s.d.card.id) > 1); }
+  sellableDups() { return this.slots.filter(s => !s.d.isNew && !s.sold && canSell(s.d.card) && count(s.d.card.id) > 1); }
   has(s, x, y) { return Math.abs(x - s.x) < this.L.cw / 2 && Math.abs(y - s.y) < this.L.ch / 2; }
 
   update(dt) {

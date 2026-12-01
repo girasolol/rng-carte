@@ -12,7 +12,8 @@ class Collection {
     this.back = new Btn('RETOUR', [255, 63, 164], [138, 63, 255], () => game.go(new Home()));
     this.sellAll = new Btn('VENDRE LES DOUBLONS', [255, 199, 44], [224, 120, 0], () => this.doSellAll(),
       { onDisabled: () => game.toast('Aucun doublon à vendre', '#C9B8FF') });
-    this.sellOne = new Btn('VENDRE 1', [255, 199, 44], [224, 120, 0], () => this.doSellOne());
+    this.sellOne = new Btn('VENDRE 1', [255, 199, 44], [224, 120, 0], () => this.doSellOne(),
+      { onDisabled: () => game.toast('Cette carte est invendable !', '#FFE58A') });
     this.close = new Btn('FERMER', [120, 110, 160], [70, 60, 110], () => { this.closing = true; });
     this.lay();
   }
@@ -76,8 +77,10 @@ class Collection {
           }
         }
         const n = count(card.id), val = RAR[card.r].sell;
-        this.sellOne.price = val;
-        this.sellOne.text = this.confirm > 0 ? 'SÛR ? RE-TOUCHE' : (n > 1 ? 'VENDRE 1 DOUBLON' : 'VENDRE LA DERNIÈRE');
+        this.sellOne.enabled = canSell(card);
+        this.sellOne.price = this.sellOne.enabled ? val : 0;
+        this.sellOne.text = !this.sellOne.enabled ? 'INVENDABLE'
+          : this.confirm > 0 ? 'SÛR ? RE-TOUCHE' : (n > 1 ? 'VENDRE 1 DOUBLON' : 'VENDRE LA DERNIÈRE');
         this.confirm = Math.max(0, this.confirm - dt);
         this.sellOne.update(dt); this.close.update(dt);
       }
@@ -97,7 +100,7 @@ class Collection {
     let total = 0;
     this.cards.forEach((c, i) => {
       const extra = count(c.id) - 1;
-      if (extra > 0) {
+      if (extra > 0 && canSell(c)) {
         const v = sellCopies(c, extra);
         total += v;
         const p = this.cardPos(i), L = this.L;
@@ -148,6 +151,8 @@ class Collection {
       const code = window.prompt('Pas encore trouvée !\nUn code, peut-être ?', '');
       if (code === null) return;
       if (code.trim() !== SECRET_CODE) { game.toast('Code faux…', '#FF8A8A'); return; }
+      if (state.secretClaimed) { game.toast('Code déjà utilisé !', '#FF8A8A'); return; }
+      state.secretClaimed = true; // le code ne marche qu'une seule fois
       state.counts[c.id] = count(c.id) + 1;
       save();
       this.parts.burst(x, y, GOLD, 120, 160, 700, 'star');
@@ -232,7 +237,7 @@ class Collection {
       ry += 50;
     }
     g.font = font(600, 14); g.fillStyle = 'rgba(255,255,255,.55)'; g.textAlign = 'left';
-    g.fillText(`1 booster = ${PER_BOOSTER} cartes. Gratuit toutes les 10 min, ou ${BOOSTER_PRICE} MemeCoins.`, x + 22, ry + 16);
+    g.fillText(`1 booster = ${PER_BOOSTER} cartes. +1 gratuit / 10 min (max ${MAX_FREE}), ou ${BOOSTER_PRICE} MemeCoins.`, x + 22, ry + 16);
   }
   drawZoom(g) {
     const L = this.L, card = this.cards[this.zoom], t = this.t, k = rank(card.r);

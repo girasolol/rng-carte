@@ -33,7 +33,7 @@ const CARDS = [
     desc: "Un homme en costume qui marche tout seul au milieu d'un immense champ moissonné, avec une éolienne au loin et un ciel bien gris." },
   { id: 'francis_lalanne', name: 'Francis Lalanne', r: 'MYTHIQUE', atk: 93, def: 96, whole: false, fx: .5, fy: .2,
     desc: "Cheveux longs noirs, barbe et veste militaire à galons argentés : il pose fièrement avec son recueil de poèmes « Le droit de résister »." },
-  { id: 'son_goku', name: 'Son Goku', r: 'DIVIN', atk: 150, def: 140, whole: false, fx: .5, fy: .3,
+  { id: 'son_goku', name: 'Son Goku', r: 'DIVIN', atk: 150, def: 140, whole: false, fx: .5, fy: .3, noSell: true,
     desc: "Le guerrier le plus puissant de l'univers… au volant d'un vieux tracteur orange tout rouillé, l'air tranquille. Même les dieux font les moissons." },
 ];
 const SECRET_CARD = 'son_goku', SECRET_CODE = '67';
@@ -43,6 +43,7 @@ for (const c of CARDS) {
 }
 
 const PER_BOOSTER = 3;
-const COOLDOWN = 10 * 60 * 1000;
+const COOLDOWN = 10 * 60 * 1000;   // 1 booster gratuit de plus toutes les 10 min
+const MAX_FREE = 5;                // ... jusqu'à 5 en stock (= 50 min)
 const BOOSTER_PRICE = 100;
 const SAVE_KEY = 'rngmeme.save.v1';

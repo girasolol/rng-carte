@@ -41,7 +41,7 @@ rng-meme-web/
 2. Dans `js/data.js`, ajoute une ligne dans `CARDS` avec `id: 'chat_triste'` (même nom que l'image, sans `.jpg`).
 3. ATK et DEF doivent être dans la plage de la rareté (voir `RAR` en haut du fichier).
 
-Réglages dans `js/data.js` : `PER_BOOSTER` (cartes par booster), `COOLDOWN` (délai du booster gratuit), `BOOSTER_PRICE` (prix en MemeCoins), et `sell` dans `RAR` (prix de revente).
+Réglages dans `js/data.js` : `PER_BOOSTER` (cartes par booster), `COOLDOWN` (délai entre 2 boosters gratuits), `MAX_FREE` (boosters gratuits max en stock), `BOOSTER_PRICE` (prix en MemeCoins), et `sell` dans `RAR` (prix de revente).
 
 Le bouton **BOOSTER GRATUIT (TEST)** est dans `js/screens/home.js` (`this.test`).
 
