@@ -1,0 +1,5 @@
+# Fichiers inutiles créés par Windows / macOS / les éditeurs
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
