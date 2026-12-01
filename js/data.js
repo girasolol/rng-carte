@@ -2,13 +2,14 @@
 // Les raretés, les cartes et les réglages du jeu.
 // C'est ICI que tu ajoutes un mème ou que tu changes les prix.
 
+// rate = chance dans un booster (%), shop = prix au market, shopRate = chance d'apparaître au market
 const RAR = {
-  COMMUN:     { label: 'Commun',     c: [184, 192, 204], rate: 49.5, min: 10, max: 30,  stars: 1, sell: 5 },
-  RARE:       { label: 'Rare',       c: [61, 165, 255],  rate: 28,   min: 31, max: 50,  stars: 2, sell: 15 },
-  EPIQUE:     { label: 'Épique',     c: [180, 92, 255],  rate: 14,   min: 51, max: 70,  stars: 3, sell: 40 },
-  LEGENDAIRE: { label: 'Légendaire', c: [255, 199, 44],  rate: 6,    min: 71, max: 90,  stars: 4, sell: 120 },
-  MYTHIQUE:   { label: 'Mythique',   c: [255, 59, 107],  rate: 2,    min: 91, max: 100, stars: 5, sell: 400 },
-  DIVIN:      { label: 'Divin',      c: [255, 236, 160], rate: 0.5,  min: 101, max: 150, stars: 6, sell: 2000, hideRate: true },
+  COMMUN:     { label: 'Commun',     c: [184, 192, 204], rate: 58,  min: 10,  max: 30,  stars: 1, sell: 5,    shop: 50,   shopRate: 45 },
+  RARE:       { label: 'Rare',       c: [61, 165, 255],  rate: 26,  min: 31,  max: 50,  stars: 2, sell: 15,   shop: 150,  shopRate: 30 },
+  EPIQUE:     { label: 'Épique',     c: [180, 92, 255],  rate: 11,  min: 51,  max: 70,  stars: 3, sell: 40,   shop: 400,  shopRate: 16 },
+  LEGENDAIRE: { label: 'Légendaire', c: [255, 199, 44],  rate: 4,   min: 71,  max: 90,  stars: 4, sell: 120,  shop: 1200, shopRate: 7 },
+  MYTHIQUE:   { label: 'Mythique',   c: [255, 59, 107],  rate: 0.8, min: 91,  max: 100, stars: 5, sell: 400,  shop: 4000, shopRate: 2 },
+  DIVIN:      { label: 'Divin',      c: [255, 236, 160], rate: 0.2, min: 101, max: 150, stars: 6, sell: 2000, shop: 0,    shopRate: 0, hideRate: true },
 };
 const ORDER = Object.keys(RAR);
 const rank = r => ORDER.indexOf(r);
@@ -59,3 +60,9 @@ const COOLDOWN = 10 * 60 * 1000;   // 1 booster gratuit de plus toutes les 10 mi
 const MAX_FREE = 5;                // ... jusqu'à 5 en stock (= 50 min)
 const BOOSTER_PRICE = 100;
 const SAVE_KEY = 'rngmeme.save.v1';
+
+// Market : 3 cartes à acheter, nouvelles offres toutes les 12 heures
+const MARKET_SIZE = 3;
+const MARKET_PERIOD = 12 * 60 * 60 * 1000;
+const MARKET_SELLERS = ['xX_Sigma_Xx', 'LeVendeurDuDimanche', 'Mamie_Cartes', 'Kevin_Pro_Trader', 'DarkSasuke67',
+  'Jean-Mi_Brocante', 'GigaChad_Shop', 'TontonFlip', 'MemeLord2009', 'Le_Comptoir_Louche'];

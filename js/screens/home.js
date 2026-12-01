@@ -8,26 +8,26 @@ class Home {
     this.main = new Btn('OUVRIR', [255, 63, 164], [138, 63, 255], () => this.open(),
       { onDisabled: () => game.toast('Pas assez de MemeCoins ! Vends des doublons.', '#FFB0C8') });
     this.coll = new Btn('COLLECTION', [47, 184, 255], [63, 91, 255], () => game.go(new Collection()));
-    this.test = new Btn('BOOSTER GRATUIT (TEST)', [255, 176, 32], [255, 90, 60], () => this.open('test'));
+    this.market = new Btn('MARKET', [77, 255, 176], [0, 160, 255], () => game.go(new Market()));
   }
   lay() {
     const P = H > W * 1.1, L = this.L;
     L.P = P;
-    L.ph = P ? Math.min(400, H * .34) : Math.min(280, H * .39);
+    L.ph = P ? Math.min(380, H * .32) : Math.min(280, H * .39);
     L.pw = L.ph * .7;
     L.px = W / 2;
-    L.py = P ? H * .43 : H * .5;
+    L.py = P ? H * .41 : H * .5;
     L.titleY = P ? 150 : 108;
     L.statusY = L.py + L.ph / 2 + (P ? 58 : 46);
     if (P) {
       const bw = Math.min(460, W - 60);
-      this.main.set(W / 2 - bw / 2, H - 250, bw, 64);
-      this.coll.set(W / 2 - bw / 2, H - 170, bw, 56);
-      this.test.set(W / 2 - bw * .4, H - 96, bw * .8, 46);
+      this.main.set(W / 2 - bw / 2, H - 264, bw, 64);
+      this.coll.set(W / 2 - bw / 2, H - 182, bw, 56);
+      this.market.set(W / 2 - bw / 2, H - 100, bw, 56);
     } else {
-      this.main.set(W / 2 - 290, H - 96, 300, 60);
-      this.coll.set(W / 2 + 30, H - 96, 240, 60);
-      this.test.set(W - 276, 84, 260, 44);
+      this.main.set(W / 2 - 400, H - 96, 300, 60);
+      this.coll.set(W / 2 - 80, H - 96, 230, 60);
+      this.market.set(W / 2 + 170, H - 96, 230, 60);
     }
     const r = freeReady();
     this.main.text = r ? `OUVRIR (GRATUIT x${freeCount()})` : 'ACHETER';
@@ -62,7 +62,7 @@ class Home {
           Math.random() < .5 ? GOLD : [255, 111, 208], 'star');
       }
     }
-    for (const b of [this.main, this.coll, this.test]) b.update(dt);
+    for (const b of [this.main, this.coll, this.market]) b.update(dt);
     this.parts.update(dt);
     this.flash = Math.max(0, this.flash - dt * 1.5);
   }
@@ -147,11 +147,11 @@ class Home {
         radialGlow(g, bx + bw * prog, by + 5, 18, a => `rgba(255,138,216,${a})`, .7);
       }
     }
-    for (const b of [this.main, this.coll, this.test]) b.draw(g, t);
+    for (const b of [this.main, this.coll, this.market]) b.draw(g, t);
     if (this.flash > 0) { g.fillStyle = `rgba(255,255,255,${this.flash * .45})`; g.fillRect(0, 0, W, H); }
   }
   click(x, y) {
-    if (this.main.click(x, y) || this.coll.click(x, y) || this.test.click(x, y)) return;
+    if (this.main.click(x, y) || this.coll.click(x, y) || this.market.click(x, y)) return;
     if (this.overPack(x, y)) {
       if (freeReady()) this.open('free');
       else game.toast('Booster gratuit dans ' + fmtTime(msLeft()), '#C9B8FF');
@@ -160,5 +160,6 @@ class Home {
   key(k) {
     if (k === ' ' || k === 'Enter') this.open();
     else if (k === 'c' || k === 'C') game.go(new Collection());
+    else if (k === 'm' || k === 'M') game.go(new Market());
   }
 }

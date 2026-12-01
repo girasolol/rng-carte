@@ -40,8 +40,9 @@ function drawRandomCard() {
   if (!pool.length) pool = CARDS;
   return pool[Math.floor(Math.random() * pool.length)];
 }
-/** kind : 'free' (timer), 'buy' (MemeCoins) ou 'test' (bouton temporaire) */
+/** kind : 'free' (stock gratuit) ou 'buy' (MemeCoins) */
 function openBooster(kind) {
+  if (kind !== 'free' && kind !== 'buy') return null;
   if (kind === 'free') {
     if (!freeReady()) return null;
     // stock plein : le minuteur repart de zéro maintenant ; sinon on retire juste un booster du stock
@@ -73,3 +74,45 @@ function sellCopies(card, n) {
   return value;
 }
 const duplicatesValue = () => CARDS.reduce((s, c) => s + (canSell(c) ? Math.max(0, count(c.id) - 1) * RAR[c.r].sell : 0), 0);
+
+// ----- Market : 3 offres, les mêmes pour tout le monde pendant 12 h -----
+const marketPeriod = () => Math.floor(Date.now() / MARKET_PERIOD);
+const marketMsLeft = () => MARKET_PERIOD - Date.now() % MARKET_PERIOD;
+/** Petit générateur pseudo-aléatoire : même graine = mêmes nombres (donc mêmes offres pendant 12 h) */
+function seeded(seed) {
+  return () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function marketOffers() {
+  const rnd = seeded(marketPeriod() * 7919 + 67);
+  const total = ORDER.reduce((s, k) => s + RAR[k].shopRate, 0);
+  const offers = [];
+  for (let n = 0; n < 200 && offers.length < MARKET_SIZE; n++) {
+    let roll = rnd() * total, r = ORDER[0];
+    for (const k of ORDER) { roll -= RAR[k].shopRate; if (roll < 0) { r = k; break; } }
+    const pool = CARDS.filter(c => c.r === r && !offers.some(o => o.card === c));
+    if (!pool.length) continue;
+    const card = pool[Math.floor(rnd() * pool.length)];
+    const price = Math.round(RAR[r].shop * (.85 + rnd() * .3) / 5) * 5; // le vendeur arrondit à sa sauce
+    offers.push({ card, price, seller: MARKET_SELLERS[Math.floor(rnd() * MARKET_SELLERS.length)] });
+  }
+  return offers;
+}
+function syncMarket() {
+  const p = marketPeriod();
+  if (!state.market || state.market.period !== p) state.market = { period: p, bought: [] };
+}
+function marketBought(card) { syncMarket(); return state.market.bought.includes(card.id); }
+function buyOffer(o) {
+  if (marketBought(o.card) || state.coins < o.price) return false;
+  state.coins -= o.price;
+  state.counts[o.card.id] = count(o.card.id) + 1;
+  state.market.bought.push(o.card.id);
+  save();
+  return true;
+}
+const fmtLong = ms => { const s = Math.ceil(ms / 1000); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(v => String(v).padStart(2, '0')).join(':'); };
