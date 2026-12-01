@@ -58,7 +58,7 @@ const BG = {
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
     radialGlow(g, W * .2 + Math.sin(t * .21) * 120, H * .35 + Math.cos(t * .17) * 80, 420, a => `rgba(120,40,255,${a})`, .3);
     radialGlow(g, W * .8 + Math.cos(t * .19) * 140, H * .7 + Math.sin(t * .23) * 90, 450, a => `rgba(255,40,140,${a})`, .22);
-    radialGlow(g, W * .55 + Math.sin(t * .13) * 200, H * .1 + Math.cos(t * .29) * 60, 330, a => `rgba(0,170,255,${a})`, .16);
+    radialGlow(g, W * .55 + Math.sin(t * .13) * 200, H * .1 + Math.cos(t * .29) * 60, 330, a => `rgba(170,80,255,${a})`, .16);
     for (const s of this.stars) {
       g.fillStyle = `rgba(255,255,255,${(.25 + .75 * (.5 + .5 * Math.sin(t * 2 + s[3]))) * .8})`;
       g.fillRect(s[0] * W, s[1] * H, s[2], s[2]);

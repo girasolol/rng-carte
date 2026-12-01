@@ -9,10 +9,10 @@ class Opening {
     this.slots = res.map(d => ({ d, flip: -1, done: false, hover: 0, spk: 0, sold: false, soldT: 0, x: 0, y: 0 }));
     this.best = res.reduce((b, d) => rank(d.card.r) > rank(b) ? d.card.r : b, 'COMMUN');
     this.torn = false; this.flash = 0; this.shake = 0; this.leak = 0; this.L = {};
-    this.reveal = new Btn('TOUT RÉVÉLER', [255, 176, 32], [255, 63, 122], () => this.revealAll());
-    this.cont = new Btn('CONTINUER', [255, 63, 164], [138, 63, 255], () => game.go(new Home()));
-    this.coll = new Btn('COLLECTION', [47, 184, 255], [63, 91, 255], () => game.go(new Collection()));
-    this.sell = new Btn('VENDRE LES DOUBLONS', [255, 199, 44], [224, 120, 0], () => this.sellDups());
+    this.reveal = new Btn('TOUT RÉVÉLER', ...BTN.alt, () => this.revealAll());
+    this.cont = new Btn('CONTINUER', ...BTN.main, () => game.go(new Home()));
+    this.coll = new Btn('COLLECTION', ...BTN.alt, () => game.go(new Collection()));
+    this.sell = new Btn('VENDRE LES DOUBLONS', ...BTN.sell, () => this.sellDups());
     for (const b of [this.reveal, this.cont, this.coll, this.sell]) b.visible = false;
     this.lay();
   }
@@ -239,10 +239,10 @@ class Opening {
         rr(g, l, tp, L.cw, L.ch, 22 * L.cw / 240); g.fillStyle = 'rgba(10,5,25,.7)'; g.fill();
         g.save(); g.rotate(-.25);
         g.font = font(800, 40 * L.cw / 240);
-        otext(g, 'VENDUE', 0, 0, '#FFD24D', INKS, 7 * L.cw / 240);
+        otext(g, 'VENDUE', 0, 0, ROSE_L, INKS, 7 * L.cw / 240);
         g.restore();
-      } else if (s.d.isNew) badge(g, 'NOUVEAU', [77, 255, 176], [0, 194, 255], l, tp, L.cw, t);
-      else badge(g, 'DOUBLON', [255, 199, 44], [255, 110, 60], l, tp, L.cw, t);
+      } else if (s.d.isNew) badge(g, 'NOUVEAU', THEME.rose, THEME.violet, l, tp, L.cw, t);
+      else badge(g, 'DOUBLON', THEME.violetLight, THEME.violet, l, tp, L.cw, t);
     } else {
       const st = tease * (.6 + .4 * Math.sin(t * 4 + i));
       drawBack(g, l, tp, L.cw, L.ch, t, s.d.card.r, st);

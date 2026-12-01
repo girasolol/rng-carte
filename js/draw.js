@@ -11,7 +11,20 @@ const approach = (c, tg, sp, dt) => c + (tg - c) * Math.min(1, sp * dt);
 
 const WHITE = [255, 255, 255], BLACK = [0, 0, 0], INK = [26, 16, 38];
 const INKS = 'rgb(26,16,38)';
-const GOLD = [255, 210, 77];
+const GOLD = [255, 210, 77]; // réservé aux MemeCoins
+
+// Thème du site : 2 teintes seulement, violet et rose (les raretés gardent leurs propres couleurs).
+const THEME = {
+  violet: [138, 63, 255], violetDark: [84, 36, 190], violetLight: [201, 184, 255],
+  rose: [255, 63, 164], roseDark: [196, 36, 128], roseLight: [255, 176, 218],
+};
+const VIOLET_L = '#C9B8FF', ROSE_L = '#FFB0DA', ROSE_TXT = '#FF9AD5';
+/** Couleurs des boutons : [haut-gauche, bas-droite] */
+const BTN = {
+  main: [THEME.rose, THEME.violet],          // action principale
+  alt: [[160, 100, 255], THEME.violetDark],  // navigation
+  sell: [[255, 120, 196], THEME.roseDark],   // vendre / acheter
+};
 const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 const mix = (a, b, t) => [0, 1, 2].map(i => Math.round(a[i] + (b[i] - a[i]) * t));
 const hsl = (h, s = 85, l = 62, a = 1) => `hsla(${(((h % 1) + 1) % 1) * 360},${s}%,${l}%,${a})`;

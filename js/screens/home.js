@@ -5,10 +5,10 @@ class Home {
   constructor() {
     this.t = 0; this.parts = new Particles(); this.wasCount = freeCount();
     this.packHover = 0; this.flash = 0; this.spark = 0; this.L = {};
-    this.main = new Btn('OUVRIR', [255, 63, 164], [138, 63, 255], () => this.open(),
-      { onDisabled: () => game.toast('Pas assez de MemeCoins ! Vends des doublons.', '#FFB0C8') });
-    this.coll = new Btn('COLLECTION', [47, 184, 255], [63, 91, 255], () => game.go(new Collection()));
-    this.market = new Btn('MARKET', [77, 255, 176], [0, 160, 255], () => game.go(new Market()));
+    this.main = new Btn('OUVRIR', ...BTN.main, () => this.open(),
+      { onDisabled: () => game.toast('Pas assez de MemeCoins ! Vends des doublons.', ROSE_L) });
+    this.coll = new Btn('COLLECTION', ...BTN.alt, () => game.go(new Collection()));
+    this.market = new Btn('MARKET', ...BTN.alt, () => game.go(new Market()));
   }
   lay() {
     const P = H > W * 1.1, L = this.L;
@@ -37,7 +37,7 @@ class Home {
   open(kind) {
     kind = kind || (freeReady() ? 'free' : 'buy');
     const res = openBooster(kind);
-    if (!res) { game.toast('Pas assez de MemeCoins ! Vends des doublons.', '#FFB0C8'); return; }
+    if (!res) { game.toast('Pas assez de MemeCoins ! Vends des doublons.', ROSE_L); return; }
     game.go(new Opening(res));
   }
   overPack(x, y) { const L = this.L; return Math.abs(x - L.px) < L.pw / 2 && Math.abs(y - L.py) < L.ph / 2; }
@@ -46,8 +46,8 @@ class Home {
     const r = freeReady(), n = freeCount(), L = this.L;
     if (n > this.wasCount) { // un booster gratuit de plus en stock
       this.flash = 1;
-      this.parts.burst(L.px, L.py, GOLD, 70, 120, 460, 'star');
-      this.parts.burst(L.px, L.py, null, 60, 150, 500, 'conf');
+      this.parts.burst(L.px, L.py, THEME.roseLight, 70, 120, 460, 'star');
+      this.parts.burst(L.px, L.py, THEME.violetLight, 60, 150, 500, 'conf');
     }
     this.wasCount = n;
     const over = this.overPack(ptr.x, ptr.y);
@@ -59,7 +59,7 @@ class Home {
         this.spark -= .07;
         const a = Math.random() * Math.PI * 2, rad = L.ph * (.5 + Math.random() * .13);
         this.parts.emit(L.px + Math.cos(a) * rad * .75, L.py + Math.sin(a) * rad, Math.cos(a) * 30, Math.sin(a) * 30 - 20,
-          Math.random() < .5 ? GOLD : [255, 111, 208], 'star');
+          Math.random() < .5 ? THEME.violetLight : THEME.roseLight, 'star');
       }
     }
     for (const b of [this.main, this.coll, this.market]) b.update(dt);
@@ -81,8 +81,9 @@ class Home {
         g.translate(x + cw / 2, L.titleY + dy);
         g.rotate(Math.sin(this.t * 2.2 + i) * .06);
         const gr = g.createLinearGradient(0, -size * .45, 0, size * .3);
-        gr.addColorStop(0, hsl(this.t * .08 + i * .07, 100, 82));
-        gr.addColorStop(1, hsl(this.t * .08 + i * .07 + .12, 90, 55));
+        const hue = .76 + .08 * (.5 + .5 * Math.sin(this.t * .9 + i * .45)); // entre violet et rose
+        gr.addColorStop(0, hsl(hue, 100, 88));
+        gr.addColorStop(1, hsl(hue + .06, 90, 60));
         g.textAlign = 'center'; g.textBaseline = 'middle';
         g.fillStyle = 'rgba(0,0,0,.45)'; g.fillText(ch, 0, 6);
         otext(g, ch, 0, 0, gr, INKS, 9);
@@ -107,7 +108,7 @@ class Home {
 
     const cy = L.py + Math.sin(t * 2) * 10;
     if (r) {
-      rays(g, L.px, cy, L.ph * 1.15, t * .35, a => `rgba(255,210,77,${a})`, .16, 14);
+      rays(g, L.px, cy, L.ph * 1.15, t * .35, a => `rgba(255,120,200,${a})`, .16, 14);
       radialGlow(g, L.px, cy, L.ph * .9, a => `rgba(255,79,216,${a})`, .3 + .1 * Math.sin(t * 3));
     } else radialGlow(g, L.px, cy, L.ph * .75, a => `rgba(106,76,255,${a})`, .2);
     g.save();
@@ -126,7 +127,7 @@ class Home {
       const head = n > 1 ? `${n} BOOSTERS GRATUITS !` : 'BOOSTER GRATUIT PRÊT !';
       fitFont(g, head, 800, 34, W - 40);
       const gr = g.createLinearGradient(0, -18, 0, 16);
-      gr.addColorStop(0, '#FFF3B0'); gr.addColorStop(1, '#FFB020');
+      gr.addColorStop(0, '#FFE6F5'); gr.addColorStop(1, '#FF6FC0');
       otext(g, head, 0, 0, gr, INKS, 7);
       g.restore();
       g.font = font(600, 16); g.fillStyle = 'rgba(255,255,255,.6)'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -154,7 +155,7 @@ class Home {
     if (this.main.click(x, y) || this.coll.click(x, y) || this.market.click(x, y)) return;
     if (this.overPack(x, y)) {
       if (freeReady()) this.open('free');
-      else game.toast('Booster gratuit dans ' + fmtTime(msLeft()), '#C9B8FF');
+      else game.toast('Booster gratuit dans ' + fmtTime(msLeft()), VIOLET_L);
     }
   }
   key(k) {

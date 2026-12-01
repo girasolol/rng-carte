@@ -9,15 +9,15 @@ class Collection {
     this.scroll = 0; this.target = 0;
     this.zoom = -1; this.zt = 0; this.closing = false; this.zspk = 0; this.confirm = 0;
     this.L = {};
-    this.back = new Btn('RETOUR', [255, 63, 164], [138, 63, 255], () => game.go(new Home()));
-    this.sellAll = new Btn('VENDRE LES DOUBLONS', [255, 199, 44], [224, 120, 0], () => this.doSellAll(),
-      { onDisabled: () => game.toast('Aucun doublon à vendre', '#C9B8FF') });
-    this.sellOne = new Btn('VENDRE 1', [255, 199, 44], [224, 120, 0], () => this.doSellOne(),
-      { onDisabled: () => game.toast('Cette carte est invendable !', '#FFE58A') });
+    this.back = new Btn('RETOUR', ...BTN.alt, () => game.go(new Home()));
+    this.sellAll = new Btn('VENDRE LES DOUBLONS', ...BTN.sell, () => this.doSellAll(),
+      { onDisabled: () => game.toast('Aucun doublon à vendre', VIOLET_L) });
+    this.sellOne = new Btn('VENDRE 1', ...BTN.sell, () => this.doSellOne(),
+      { onDisabled: () => game.toast('Cette carte est invendable !', ROSE_L) });
     this.close = new Btn('FERMER', [120, 110, 160], [70, 60, 110], () => { this.closing = true; });
     // Onglet « toutes les cartes » : on voit et on inspecte tout, même ce qu'on n'a pas encore
     this.all = false;
-    this.tab = new Btn('TOUTES LES CARTES', [77, 255, 176], [0, 160, 255], () => this.toggleAll());
+    this.tab = new Btn('TOUTES LES CARTES', ...BTN.alt, () => this.toggleAll());
     this.lay();
   }
   toggleAll() {
@@ -159,7 +159,7 @@ class Collection {
           this.sellOne.appear = 0; this.close.appear = 0;
           this.parts.burst(x, y, partCol(c.r), 30, 80, 300, 'glow');
         } else if (c.id === SECRET_CARD) this.askSecret(c, x, y);
-        else game.toast('Pas encore trouvée !', '#C9B8FF');
+        else game.toast('Pas encore trouvée !', VIOLET_L);
       }
     });
   }
@@ -168,14 +168,14 @@ class Collection {
     setTimeout(() => { // laisse le clic se terminer avant d'ouvrir la boîte
       const code = window.prompt('Pas encore trouvée !\nUn code, peut-être ?', '');
       if (code === null) return;
-      if (code.trim() !== SECRET_CODE) { game.toast('Code faux…', '#FF8A8A'); return; }
-      if (state.secretClaimed) { game.toast('Code déjà utilisé !', '#FF8A8A'); return; }
+      if (code.trim() !== SECRET_CODE) { game.toast('Code faux…', ROSE_TXT); return; }
+      if (state.secretClaimed) { game.toast('Code déjà utilisé !', ROSE_TXT); return; }
       state.secretClaimed = true; // le code ne marche qu'une seule fois
       state.counts[c.id] = count(c.id) + 1;
       save();
-      this.parts.burst(x, y, GOLD, 120, 160, 700, 'star');
+      this.parts.burst(x, y, THEME.roseLight, 120, 160, 700, 'star');
       this.parts.burst(x, y, partCol(c.r), 80, 120, 500, 'glow');
-      game.toast('✨ ' + c.name + ' débloqué ! ✨', '#FFE58A');
+      game.toast('✨ ' + c.name + ' débloqué ! ✨', ROSE_L);
     }, 0);
   }
   drag(dy) { if (this.zoom < 0) { this.target = clamp(this.target - dy, 0, this.L.maxScroll); this.scroll = this.target; } }
@@ -197,7 +197,7 @@ class Collection {
     const P = L.P;
     g.font = font(800, P ? 44 : 42);
     const tg = g.createLinearGradient(0, 70, 0, 110);
-    tg.addColorStop(0, '#FFF3B0'); tg.addColorStop(1, '#FF8AD8');
+    tg.addColorStop(0, '#F3E8FF'); tg.addColorStop(1, '#FF8AD8');
     otext(g, this.all ? 'TOUTES LES CARTES' : 'MA COLLECTION', 24, P ? 100 : 76, tg, INKS, 7, 'left');
     const owned = uniqueOwned();
     g.font = font(600, 16); g.fillStyle = 'rgba(255,255,255,.75)'; g.textAlign = 'left'; g.textBaseline = 'middle';
@@ -209,7 +209,7 @@ class Collection {
     if (prog > .01) {
       rr(g, 24, by, bw * prog, 10, 5);
       const pg = g.createLinearGradient(24, 0, 24 + bw, 0);
-      pg.addColorStop(0, '#4DFFB0'); pg.addColorStop(1, '#00C2FF');
+      pg.addColorStop(0, '#8A3FFF'); pg.addColorStop(1, '#FF3FA4');
       g.fillStyle = pg; g.fill();
     }
     coinChip(g, W - 16, 16, true);

@@ -204,7 +204,7 @@ function backBase(g, w, h) {
   g.beginPath(); g.arc(cx, cy, L, 0, Math.PI * 2); g.fillStyle = lg; g.fill();
   g.lineWidth = 2 * s; g.strokeStyle = 'rgba(255,255,255,.6)'; g.stroke();
   g.font = font(800, 26 * s); otext(g, 'SIGMA', cx, cy + 2 * s, '#fff', INKS, 5 * s);
-  g.font = font(800, 24 * s); otext(g, '67 RNG', cx, h / 2 + 95 * s, '#FFD24D', INKS, 5 * s);
+  g.font = font(800, 24 * s); otext(g, '67 RNG', cx, h / 2 + 95 * s, ROSE_L, INKS, 5 * s);
   g.fillStyle = 'rgba(255,255,255,.55)';
   const m = b + 18 * s;
   for (const [px, py] of [[m, m], [w - m, m], [m, h - m], [w - m, h - m]]) { star(g, px, py, 7 * s, 2.5 * s, 4, 0); g.fill(); }
@@ -216,7 +216,7 @@ function drawBack(g, x, y, w, h, t, hintR, strength) {
   g.drawImage(cached('back', w, h, gg => backBase(gg, w, h)), x, y, w, h);
   g.save();
   g.translate(x + w / 2, y + h / 2 - 10 * s); g.rotate(t * .6);
-  g.setLineDash([10 * s, 8 * s]); g.lineWidth = 3 * s; g.lineCap = 'round'; g.strokeStyle = '#FFD24D';
+  g.setLineDash([10 * s, 8 * s]); g.lineWidth = 3 * s; g.lineCap = 'round'; g.strokeStyle = ROSE_L;
   g.beginPath(); g.arc(0, 0, 64 * s, 0, Math.PI * 2); g.stroke();
   g.restore();
 }
