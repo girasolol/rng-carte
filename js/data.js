@@ -8,7 +8,7 @@ const RAR = {
   EPIQUE:     { label: 'Épique',     c: [180, 92, 255],  rate: 14,   min: 51, max: 70,  stars: 3, sell: 40 },
   LEGENDAIRE: { label: 'Légendaire', c: [255, 199, 44],  rate: 6,    min: 71, max: 90,  stars: 4, sell: 120 },
   MYTHIQUE:   { label: 'Mythique',   c: [255, 59, 107],  rate: 2,    min: 91, max: 100, stars: 5, sell: 400 },
-  DIVIN:      { label: 'Divin',      c: [255, 236, 160], rate: 0.5,  min: 101, max: 150, stars: 6, sell: 2000 },
+  DIVIN:      { label: 'Divin',      c: [255, 236, 160], rate: 0.5,  min: 101, max: 150, stars: 6, sell: 2000, hideRate: true },
 };
 const ORDER = Object.keys(RAR);
 const rank = r => ORDER.indexOf(r);
@@ -33,6 +33,18 @@ const CARDS = [
     desc: "Un homme en costume qui marche tout seul au milieu d'un immense champ moissonné, avec une éolienne au loin et un ciel bien gris." },
   { id: 'francis_lalanne', name: 'Francis Lalanne', r: 'MYTHIQUE', atk: 93, def: 96, whole: false, fx: .5, fy: .2,
     desc: "Cheveux longs noirs, barbe et veste militaire à galons argentés : il pose fièrement avec son recueil de poèmes « Le droit de résister »." },
+  { id: 'unchained', name: 'Unchained', r: 'COMMUN', atk: 19, def: 24, whole: false, fx: .5, fy: .4,
+    desc: "Un selfie dans une salle de bain : casquette vert fluo, t-shirt violet et un immense sourire plein de dents." },
+  { id: 'neegy', name: 'Neegy', r: 'COMMUN', atk: 27, def: 11, whole: true, fx: .5, fy: .5,
+    desc: "Une tête toute dorée au nez géant et aux dents de lapin flotte devant un parking sous la pluie, à côté d'un « Sybau » et d'un cœur brisé." },
+  { id: 'jean_marie_le_pen', name: 'Jean-Marie Le Pen', r: 'RARE', atk: 39, def: 47, whole: false, fx: .5, fy: .35,
+    desc: "Un vieux monsieur en costume-cravate et lunettes écaille, poing serré contre la poitrine, devant un jardin bien taillé." },
+  { id: 'la_pulga', name: 'La Pulga', r: 'EPIQUE', atk: 69, def: 52, whole: false, fx: .5, fy: .3,
+    desc: "Un hérisson bleu et blanc en images de synthèse qui fonce sur une piste en baskets, avec « LA PULGA » écrit en énorme en bas." },
+  { id: 'renaud', name: 'Renaud', r: 'LEGENDAIRE', atk: 74, def: 86, whole: false, fx: .4, fy: .4,
+    desc: "Mèche grise sur les yeux, lunettes d'aviateur baissées sur le nez et blouson à col en mouton avec un écusson Texas. Micro à la main." },
+  { id: 'kaaris', name: 'Kaaris', r: 'MYTHIQUE', atk: 99, def: 92, whole: false, fx: .5, fy: .4,
+    desc: "Torse nu dans le noir complet, lunettes de soleil, bras énormes et bracelets dorés à pointes. Il ne sourit pas. Du tout." },
   { id: 'son_goku', name: 'Son Goku', r: 'DIVIN', atk: 150, def: 140, whole: false, fx: .5, fy: .3, noSell: true,
     desc: "Le guerrier le plus puissant de l'univers… au volant d'un vieux tracteur orange tout rouillé, l'air tranquille. Même les dieux font les moissons." },
 ];

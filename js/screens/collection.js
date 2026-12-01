@@ -15,8 +15,19 @@ class Collection {
     this.sellOne = new Btn('VENDRE 1', [255, 199, 44], [224, 120, 0], () => this.doSellOne(),
       { onDisabled: () => game.toast('Cette carte est invendable !', '#FFE58A') });
     this.close = new Btn('FERMER', [120, 110, 160], [70, 60, 110], () => { this.closing = true; });
+    // Onglet « toutes les cartes » : on voit et on inspecte tout, même ce qu'on n'a pas encore
+    this.all = false;
+    this.tab = new Btn('TOUTES LES CARTES', [77, 255, 176], [0, 160, 255], () => this.toggleAll());
     this.lay();
   }
+  toggleAll() {
+    this.all = !this.all;
+    this.tab.text = this.all ? 'MA COLLECTION' : 'TOUTES LES CARTES';
+    this.zoom = -1; this.closing = false; this.zt = 0;
+    this.scroll = this.target = 0; this.t = 0; // relance l'apparition des cartes
+  }
+  /** Est-ce qu'on peut voir / ouvrir cette carte ? */
+  canView(c) { return this.all || count(c.id) > 0; }
   lay() {
     const P = H > W * 1.1, L = this.L;
     L.P = P;
@@ -31,10 +42,16 @@ class Collection {
     const rows = Math.ceil(this.cards.length / L.cols);
     L.gridH = rows * (L.ch + L.gap);
     L.panelW = Math.min(560, W - 40);
-    L.panelH = 60 + ORDER.length * 50 + 40;
+    L.panelH = 60 + ORDER.filter(r => !RAR[r].hideRate).length * 50 + 40;
     L.content = 24 + L.gridH + 20 + L.panelH + 20;
     L.maxScroll = Math.max(0, L.content - (H - L.head - L.foot));
-    this.back.set(W / 2 - 120, H - 76, 240, 56);
+    if (P) {
+      const bw = (W - 60) / 2;
+      this.back.set(20, H - 76, bw, 56); this.tab.set(40 + bw, H - 76, bw, 56);
+    } else {
+      this.back.set(W / 2 - 250, H - 76, 240, 56); this.tab.set(W / 2 + 10, H - 76, 240, 56);
+    }
+    this.sellAll.visible = !this.all;
     if (P) this.sellAll.set(24, 178, W - 48, 54);
     else this.sellAll.set(W - 400, 98, 380, 54);
     const v = duplicatesValue();
@@ -77,6 +94,7 @@ class Collection {
           }
         }
         const n = count(card.id), val = RAR[card.r].sell;
+        this.sellOne.visible = !this.all && n > 0; // pas de vente dans l'aperçu
         this.sellOne.enabled = canSell(card);
         this.sellOne.price = this.sellOne.enabled ? val : 0;
         this.sellOne.text = !this.sellOne.enabled ? 'INVENDABLE'
@@ -90,10 +108,10 @@ class Collection {
         const p = this.cardPos(i);
         const over = this.inGrid(ptr.y) && ptr.x >= p.x && ptr.x <= p.x + L.cw && ptr.y >= p.y && ptr.y <= p.y + L.ch;
         this.hover[i] = approach(this.hover[i], over ? 1 : 0, 12, dt);
-        if (over && count(c.id) > 0) game.cursor = true;
+        if (over && this.canView(c)) game.cursor = true;
       });
     }
-    this.back.update(dt); this.sellAll.update(dt);
+    this.back.update(dt); this.sellAll.update(dt); this.tab.update(dt);
     this.parts.update(dt);
   }
   doSellAll() {
@@ -131,12 +149,12 @@ class Collection {
       this.closing = true;
       return;
     }
-    if (this.back.click(x, y) || this.sellAll.click(x, y)) return;
+    if (this.back.click(x, y) || this.tab.click(x, y) || this.sellAll.click(x, y)) return;
     if (!this.inGrid(y)) return;
     this.cards.forEach((c, i) => {
       const p = this.cardPos(i), L = this.L;
       if (x >= p.x && x <= p.x + L.cw && y >= p.y && y <= p.y + L.ch) {
-        if (count(c.id) > 0) {
+        if (this.canView(c)) {
           this.zoom = i; this.zt = 0; this.closing = false; this.confirm = 0;
           this.sellOne.appear = 0; this.close.appear = 0;
           this.parts.burst(x, y, partCol(c.r), 30, 80, 300, 'glow');
@@ -180,10 +198,11 @@ class Collection {
     g.font = font(800, P ? 44 : 42);
     const tg = g.createLinearGradient(0, 70, 0, 110);
     tg.addColorStop(0, '#FFF3B0'); tg.addColorStop(1, '#FF8AD8');
-    otext(g, 'MA COLLECTION', 24, P ? 100 : 76, tg, INKS, 7, 'left');
+    otext(g, this.all ? 'TOUTES LES CARTES' : 'MA COLLECTION', 24, P ? 100 : 76, tg, INKS, 7, 'left');
     const owned = uniqueOwned();
     g.font = font(600, 16); g.fillStyle = 'rgba(255,255,255,.75)'; g.textAlign = 'left'; g.textBaseline = 'middle';
-    g.fillText(`${owned} / ${CARDS.length} mèmes  •  ${totalCards()} cartes  •  ${state.opened} boosters`, 26, P ? 138 : 112);
+    g.fillText(this.all ? `${CARDS.length} mèmes dans le jeu  •  tu en as ${owned}  •  aperçu`
+      : `${owned} / ${CARDS.length} mèmes  •  ${totalCards()} cartes  •  ${state.opened} boosters`, 26, P ? 138 : 112);
     const bw = P ? W - 48 : Math.min(560, W - 460), by = P ? 156 : 132;
     rr(g, 24, by, bw, 10, 5); g.fillStyle = 'rgba(255,255,255,.12)'; g.fill();
     const prog = owned / CARDS.length * eoc(clamp(t / .8));
@@ -199,7 +218,7 @@ class Collection {
     const fg = g.createLinearGradient(0, H - L.foot - 20, 0, H);
     fg.addColorStop(0, 'rgba(14,8,30,0)'); fg.addColorStop(.4, 'rgba(14,8,30,.85)'); fg.addColorStop(1, 'rgba(14,8,30,.95)');
     g.fillStyle = fg; g.fillRect(0, H - L.foot - 20, W, L.foot + 20);
-    this.back.draw(g, t);
+    this.back.draw(g, t); this.tab.draw(g, t);
     if (this.zoom >= 0) this.drawZoom(g);
     this.parts.draw(g);
   }
@@ -212,9 +231,9 @@ class Collection {
     g.save();
     g.translate(p.x + L.cw / 2, p.y + L.ch / 2 - 10 * h); g.scale(sc, sc);
     const n = count(c.id);
-    if (n > 0) {
+    if (this.canView(c)) {
       drawFront(g, c, -L.cw / 2, -L.ch / 2, L.cw, L.ch, this.t);
-      countBadge(g, n, c.r, -L.cw / 2, -L.ch / 2, L.cw);
+      if (n > 0) countBadge(g, n, c.r, -L.cw / 2, -L.ch / 2, L.cw);
     } else drawLocked(g, c.r, -L.cw / 2, -L.ch / 2, L.cw, L.ch, this.t);
     g.restore();
   }
@@ -226,6 +245,7 @@ class Collection {
     g.fillText('TAUX DE DROP ET REVENTE', x + 22, y + 32);
     let ry = y + 64;
     for (const r of ORDER) {
+      if (RAR[r].hideRate) continue; // rareté secrète : pas dans le tableau
       const R = RAR[r], colS = r === 'MYTHIQUE' || r === 'DIVIN' ? glowStyle(r, this.t, 1) : rgb(R.c);
       radialGlow(g, x + 30, ry + 12, 16, a => glowStyle(r, this.t, a), .6);
       g.beginPath(); g.arc(x + 30, ry + 12, 6, 0, Math.PI * 2); g.fillStyle = colS; g.fill();
@@ -272,7 +292,8 @@ class Collection {
     for (let i = 0; i < RAR[card.r].stars; i++) { star(g, x + lw + 22 + i * 22, y - 1, 9, 4, 5, 0); g.fill(); }
     y += 32;
     g.font = font(600, 16); g.fillStyle = 'rgba(255,255,255,.72)';
-    g.fillText(`Chance : ${RAR[card.r].rate} %   •   Exemplaires : ${count(card.id)}`, x, y);
+    const chance = RAR[card.r].hideRate ? '???' : RAR[card.r].rate + ' %';
+    g.fillText(`Chance : ${chance}   •   Exemplaires : ${count(card.id)}`, x, y);
     y += 36;
     for (const [label, v, c] of [['ATTAQUE', card.atk, [255, 77, 94]], ['DÉFENSE', card.def, [77, 168, 255]]]) {
       g.font = font(800, 15); g.fillStyle = 'rgba(255,255,255,.8)'; g.textAlign = 'left'; g.fillText(label, x, y);
@@ -293,8 +314,10 @@ class Collection {
     y += 16;
     y += paragraph(g, card.desc, x, y, w, 110, 17, 'rgb(222,216,238)') + 22;
     const bw = Math.min(w, 420);
-    this.sellOne.set(x, y, L.P ? w * .62 : bw * .66, 54);
-    this.close.set(x + (L.P ? w * .62 : bw * .66) + 12, y, (L.P ? w * .38 : bw * .34) - 12, 54);
+    if (this.sellOne.visible) {
+      this.sellOne.set(x, y, L.P ? w * .62 : bw * .66, 54);
+      this.close.set(x + (L.P ? w * .62 : bw * .66) + 12, y, (L.P ? w * .38 : bw * .34) - 12, 54);
+    } else this.close.set(x, y, L.P ? w : bw * .5, 54); // aperçu : juste FERMER
     this.sellOne.draw(g, t); this.close.draw(g, t);
     g.restore();
   }
