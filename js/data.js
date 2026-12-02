@@ -129,3 +129,23 @@ const GADGET_SLOTS = 3;         // emplacements affichés sur la page (les vides
 const AUTOSPIN_DELAY = 0.3;     // secondes entre 2 boosters en auto-spin
 const AMMO_MAX = 3;             // Fusil à re-tirage : cartouches max...
 const RELOAD_EVERY = 5;         // ... rechargées tous les 5 boosters ouverts
+
+// ----- Combat de boss (onglet BOSS) -----
+// Un nouveau boss toutes les 2 h, le même pour tout le monde. Le battre = gagner sa carte (comme un raid).
+const BOSS_PERIOD = 2 * 60 * 60 * 1000;
+const BOSS_TRIES = 3;            // essais par boss
+const BOSS_TEAM = 3;             // cartes max dans l'équipe
+const BOSS_MYTH_CHANCE = .25;    // chance que le boss soit Mythique (sinon Légendaire)
+// Cartes autorisées : boss Légendaire = Légendaire et en dessous, boss Mythique = toutes
+const BOSS_MAX_RARITY = { LEGENDAIRE: 'LEGENDAIRE', MYTHIQUE: 'DIVIN' };
+// Puissance en combat selon la rareté (multiplie l'ATK et la DEF de la carte) :
+// c'est ce qui fait qu'une carte rare vaut BEAUCOUP plus qu'une commune
+const POWER = { COMMUN: 1, RARE: 1.5, EPIQUE: 2.2, LEGENDAIRE: 3.2, MYTHIQUE: 4.6, DIVIN: 6.5 };
+const HP_MUL = 3;                // PV d'une carte = DEF x puissance x HP_MUL
+// PV et dégâts des boss (± 15 % selon les stats de la carte du boss). Réglés en simulant des milliers de combats :
+//   boss Légendaire : 3 légendaires ≈ 74 % de victoire, 2 légendaires + 1 épique ≈ 31 %, 1 légendaire + 2 épiques ≈ 1 %
+//   boss Mythique   : 3 mythiques ≈ 84 %, 2 mythiques + 1 légendaire ≈ 34 %, 1 mythique + 2 légendaires ≈ 1 %
+const BOSS_STATS = {
+  LEGENDAIRE: { hp: 2100, atk: 750 },
+  MYTHIQUE: { hp: 5400, atk: 810 },
+};

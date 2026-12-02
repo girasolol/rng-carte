@@ -190,3 +190,85 @@ function rerollCard(card) {
 }
 /** Boosters encore à ouvrir avant la prochaine recharge */
 const reloadLeft = () => RELOAD_EVERY - (state.reload || 0);
+
+// ----- Combat de boss -----
+const bossPeriod = () => Math.floor(Date.now() / BOSS_PERIOD);
+const bossMsLeft = () => BOSS_PERIOD - Date.now() % BOSS_PERIOD;
+/** Le boss actuel (le même pour tout le monde pendant 2 h) */
+function currentBoss() {
+  const rnd = seeded(bossPeriod() * 104729 + 67);
+  const r = rnd() < BOSS_MYTH_CHANCE ? 'MYTHIQUE' : 'LEGENDAIRE';
+  const pool = CARDS.filter(c => c.r === r);
+  return pool[Math.floor(rnd() * pool.length)];
+}
+function syncBoss() {
+  const p = bossPeriod();
+  if (!state.boss || state.boss.period !== p) state.boss = { period: p, tries: 0, won: false };
+}
+const bossTriesLeft = () => { syncBoss(); return BOSS_TRIES - state.boss.tries; };
+const bossWon = () => { syncBoss(); return state.boss.won; };
+/** Est-ce que cette carte a le droit de combattre ce boss ? */
+const bossAllowed = (card, boss) => rank(card.r) <= rank(BOSS_MAX_RARITY[boss.r]);
+
+/** Stats de combat d'une carte de l'équipe */
+function fighter(card) {
+  const m = POWER[card.r], hp = Math.round(card.def * m * HP_MUL);
+  return { card, hp, maxHp: hp, atk: card.atk * m };
+}
+/** Stats de combat du boss */
+function bossFighter(card) {
+  const B = BOSS_STATS[card.r], R = RAR[card.r];
+  const k = v => .85 + .3 * clamp((v - R.min) / (R.max - R.min)); // carte forte = boss un peu plus fort
+  const hp = Math.round(B.hp * k(card.def));
+  return { card, hp, maxHp: hp, atk: B.atk * k(card.atk) };
+}
+/**
+ * Simule tout le combat d'un coup. Renvoie { win, log } : log = la liste des coups, rejouée ensuite à l'écran.
+ * Chaque tour : toutes nos cartes frappent, puis le boss frappe une carte (tous les 3 tours : attaque de zone).
+ */
+function simulateBattle(team, bossCard, rnd = Math.random) {
+  const heroes = team.map(fighter), boss = bossFighter(bossCard), log = [];
+  const roll = () => .85 + rnd() * .3;
+  for (let turn = 1; turn <= 20; turn++) {
+    for (let i = 0; i < heroes.length; i++) {
+      if (heroes[i].hp <= 0) continue;
+      const crit = rnd() < .12, dmg = Math.round(heroes[i].atk * roll() * (crit ? 1.6 : 1));
+      boss.hp = Math.max(0, boss.hp - dmg);
+      log.push({ type: 'hit', from: i, dmg, crit, hp: boss.hp });
+      if (!boss.hp) return { win: true, log, boss, heroes };
+    }
+    const alive = heroes.map((h, i) => i).filter(i => heroes[i].hp > 0);
+    if (turn % 3 === 0) { // attaque de zone : touche tout le monde, moins fort
+      log.push({ type: 'aoe', hits: alive.map(i => {
+        const dmg = Math.round(boss.atk * .55 * roll());
+        heroes[i].hp = Math.max(0, heroes[i].hp - dmg);
+        return { to: i, dmg, hp: heroes[i].hp };
+      }) });
+    } else {
+      const i = alive[Math.floor(rnd() * alive.length)], dmg = Math.round(boss.atk * roll());
+      heroes[i].hp = Math.max(0, heroes[i].hp - dmg);
+      log.push({ type: 'smash', to: i, dmg, hp: heroes[i].hp });
+    }
+    if (heroes.every(h => h.hp <= 0)) return { win: false, log, boss, heroes };
+  }
+  log.push({ type: 'enrage' }); // trop long : le boss s'énerve et gagne
+  return { win: false, log, boss, heroes };
+}
+/** Chance de victoire estimée (on simule le combat plein de fois) */
+function bossWinChance(team, bossCard, n = 300) {
+  if (!team.length) return 0;
+  let w = 0;
+  for (let i = 0; i < n; i++) if (simulateBattle(team, bossCard).win) w++;
+  return w / n;
+}
+/** Lance un essai : le résultat est calculé et sauvegardé tout de suite (pas de triche en rechargeant la page) */
+function startBossFight(team) {
+  const boss = currentBoss();
+  if (bossTriesLeft() <= 0 || bossWon() || !team.length || team.length > BOSS_TEAM) return null;
+  if (!team.every(c => count(c.id) > 0 && bossAllowed(c, boss))) return null;
+  const res = simulateBattle(team, boss);
+  state.boss.tries++;
+  if (res.win) { state.boss.won = true; res.isNew = count(boss.id) === 0; state.counts[boss.id] = count(boss.id) + 1; }
+  save();
+  return res;
+}

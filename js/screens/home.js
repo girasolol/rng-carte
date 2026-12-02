@@ -10,8 +10,9 @@ class Home {
     this.coll = new Btn('COLLECTION', ...BTN.alt, () => game.go(new Collection()));
     this.market = new Btn('MARKET', ...BTN.alt, () => game.go(new Market()));
     this.gadgets = new Btn('GADGETS', ...BTN.alt, () => game.go(new Gadgets()));
+    this.bossBtn = new Btn('BOSS', ...BTN.alt, () => game.go(new Boss()));
     this.codes = new Btn('CODES', ...BTN.alt, () => this.askCode());
-    this.btns = [this.main, this.coll, this.market, this.gadgets, this.codes];
+    this.btns = [this.main, this.coll, this.market, this.gadgets, this.bossBtn, this.codes];
     this.tilt = 0;
   }
   /** Bouton CODES : si le code donne une carte, on l'ouvre comme un booster d'une seule carte. */
@@ -35,12 +36,13 @@ class Home {
       const hw = (bw - 14) / 2;
       this.coll.set(W / 2 - bw / 2, H - 178, hw, 52);
       this.market.set(W / 2 - bw / 2 + hw + 14, H - 178, hw, 52);
-      this.gadgets.set(W / 2 - bw / 2, H - 114, bw, 52);
+      this.gadgets.set(W / 2 - bw / 2, H - 114, hw, 52);
+      this.bossBtn.set(W / 2 - bw / 2 + hw + 14, H - 114, hw, 52);
     } else {
-      const gap = 18, total = Math.min(1000, W - 40), mw = total * .31, ow = (total - mw - 3 * gap) / 3;
+      const gap = 16, total = Math.min(1060, W - 40), mw = total * .27, ow = (total - mw - 4 * gap) / 4;
       let x = W / 2 - total / 2;
       this.main.set(x, H - 96, mw, 60); x += mw + gap;
-      for (const b of [this.coll, this.market, this.gadgets]) { b.set(x, H - 96, ow, 60); x += ow + gap; }
+      for (const b of [this.coll, this.market, this.gadgets, this.bossBtn]) { b.set(x, H - 96, ow, 60); x += ow + gap; }
     }
     if (P) this.codes.set(W / 2 - 56, 20, 112, 44); // portrait : en haut au milieu
     else this.codes.set(16, 74, 124, 38);
@@ -196,6 +198,12 @@ class Home {
       }
     }
     for (const b of this.btns) b.draw(g, t);
+    if (!bossWon() && bossTriesLeft() > 0) { // pastille rouge : un boss t'attend
+      const b = this.bossBtn, p = 1 + .15 * Math.sin(t * 5);
+      radialGlow(g, b.x + b.w - 12, b.y + 8, 18 * p, a => `rgba(255,70,70,${a})`, .6);
+      g.beginPath(); g.arc(b.x + b.w - 12, b.y + 8, 8 * p, 0, Math.PI * 2); g.fillStyle = '#FF4B4B'; g.fill();
+      g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
+    }
     if (this.flash > 0) { g.fillStyle = `rgba(255,255,255,${this.flash * .45})`; g.fillRect(0, 0, W, H); }
   }
   click(x, y) {
@@ -209,6 +217,7 @@ class Home {
     if (k === ' ' || k === 'Enter') this.open();
     else if (k === 'c' || k === 'C') game.go(new Collection());
     else if (k === 'm' || k === 'M') game.go(new Market());
+    else if (k === 'b' || k === 'B') game.go(new Boss());
     else if (k === 'g' || k === 'G') game.go(new Gadgets());
   }
 }
