@@ -25,7 +25,7 @@ const uniqueOwned = () => CARDS.filter(c => count(c.id) > 0).length;
 const visibleCards = () => CARDS.filter(c => !isSecret(c) || count(c.id) > 0);
 /** Résultat : { card } ou { infinite: true } si ok, sinon { err: 'faux' | 'utilise' } */
 function redeemCode(raw) {
-  const code = String(raw).trim().toLowerCase(), id = CODES[code];
+  const code = String(raw).normalize('NFC').trim().toLowerCase(), id = CODES[code]; // NFC : « é » tapé de 2 façons = pareil
   if (code.replace(/\s+/g, '') === INFINITE_CODE) { // réutilisable : relance juste les 5 min
     state.infiniteUntil = Date.now() + INFINITE_TIME;
     save();

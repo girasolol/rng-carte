@@ -78,7 +78,7 @@ const CARDS = [
 // Les cartes divines ne tombent pas des boosters : on les débloque avec un code
 // (bouton « insérer un code » dans la collection). Invisibles tant qu'on ne les a pas.
 // code (en minuscules) -> id de la carte
-const CODES = { '67': 'son_goku', 'neegy': 'andys', 'jesus': 'pierre_paillasse' };
+const CODES = { '67': 'son_goku', 'neegy': 'andys', 'jésus': 'pierre_paillasse' };
 // Code « Mc Pao » : MemeCoins infinis pendant 5 min, utilisable autant de fois qu'on veut
 // (les espaces et majuscules ne comptent pas : « Mc Pao », « mcpao »… marchent)
 const INFINITE_CODE = 'mcpao';
