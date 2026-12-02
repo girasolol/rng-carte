@@ -13,6 +13,20 @@
 <body>
 <canvas id="c" aria-label="Jeu Sigma 67 RNG : ouvre des boosters de cartes-mèmes"></canvas>
 
+<!-- Boîte pour taper un code secret (affichée par CodeBox dans js/ui.js) -->
+<div id="codeBox" class="code-box" hidden>
+  <form id="codeForm" class="code-card" autocomplete="off">
+    <div class="code-title">CODE SECRET</div>
+    <div id="codeSub" class="code-sub"></div>
+    <input id="codeInput" class="code-input" maxlength="24" spellcheck="false" placeholder="• • • •" aria-label="Code">
+    <div id="codeErr" class="code-err" role="alert"></div>
+    <div class="code-actions">
+      <button type="button" id="codeCancel" class="code-btn alt">ANNULER</button>
+      <button type="submit" class="code-btn main">VALIDER</button>
+    </div>
+  </form>
+</div>
+
 <!-- L'ordre compte : chaque fichier utilise ce qui est défini dans les précédents -->
 <script src="js/data.js"></script>
 <script src="js/state.js"></script>

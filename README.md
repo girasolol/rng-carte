@@ -44,6 +44,8 @@ rng-meme-web/
 
 Réglages dans `js/data.js` : `PER_BOOSTER` (cartes par booster), `COOLDOWN` (délai entre 2 boosters gratuits), `MAX_FREE` (boosters gratuits max en stock), `BOOSTER_PRICE` (prix en MemeCoins), et `sell` dans `RAR` (prix de revente).
 
+Codes : la liste `CODES` dans `js/data.js` (chaque code donne une carte et/ou des MemeCoins, une seule fois par joueur). On les tape avec le bouton **CODES** de l'accueil.
+
 Market : `shop` (prix) et `shopRate` (chance d'apparaître) dans `RAR`, et `MARKET_SIZE` / `MARKET_PERIOD` / `MARKET_SELLERS` en bas de `js/data.js`.
 
 ---

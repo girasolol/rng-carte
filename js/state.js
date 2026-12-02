@@ -2,10 +2,16 @@
 // La sauvegarde (dans le navigateur) et la logique : tirage RNG, boosters, vente.
 
 const state = (() => {
-  const empty = { counts: {}, coins: 0, lastFree: 0, opened: 0, secretClaimed: false };
+  const empty = { counts: {}, coins: 0, lastFree: 0, opened: 0, usedCodes: [] };
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (raw) return Object.assign(empty, JSON.parse(raw));
+    if (raw) {
+      const s = Object.assign(empty, JSON.parse(raw));
+      // anciennes sauvegardes : le code 67 était noté dans secretClaimed
+      if (s.secretClaimed && !s.usedCodes.includes('67')) s.usedCodes.push('67');
+      delete s.secretClaimed;
+      return s;
+    }
   } catch (e) { /* stockage indisponible */ }
   return empty;
 })();
@@ -116,3 +122,19 @@ function buyOffer(o) {
   return true;
 }
 const fmtLong = ms => { const s = Math.ceil(ms / 1000); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(v => String(v).padStart(2, '0')).join(':'); };
+
+// ----- Codes -----
+/** Utilise un code. Renvoie { error } ou { card, isNew, coins }. */
+function redeemCode(raw) {
+  const code = String(raw || '').trim().toUpperCase();
+  const def = CODES[code];
+  if (!code) return { error: 'Tape un code !' };
+  if (!def) return { error: 'Code faux…' };
+  if (state.usedCodes.includes(code)) return { error: 'Code déjà utilisé !' };
+  state.usedCodes.push(code);
+  const card = def.card ? CARDS.find(c => c.id === def.card) : null, isNew = card ? count(card.id) === 0 : false;
+  if (card) state.counts[card.id] = count(card.id) + 1;
+  if (def.coins) state.coins += def.coins;
+  save();
+  return { card, isNew, coins: def.coins || 0 };
+}

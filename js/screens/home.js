@@ -9,26 +9,42 @@ class Home {
       { onDisabled: () => game.toast('Pas assez de MemeCoins ! Vends des doublons.', GOLD_L) });
     this.coll = new Btn('COLLECTION', ...BTN.alt, () => game.go(new Collection()));
     this.market = new Btn('MARKET', ...BTN.alt, () => game.go(new Market()));
+    this.codes = new Btn('CODES', ...BTN.alt, () => this.askCode());
+    this.tilt = 0;
+  }
+  /** Bouton CODES : on tape un code, et s'il donne une carte on l'ouvre comme un booster. */
+  askCode() {
+    CodeBox.show('Entre un code pour débloquer une récompense.', code => {
+      const res = redeemCode(code);
+      if (res.error) return res.error; // la boîte reste ouverte et affiche l'erreur
+      if (res.coins) { game.flyCoins(W / 2, H / 2, res.coins); game.toast('+' + fmtNum(res.coins) + ' MemeCoins', '#FFE58A'); }
+      if (res.card) game.go(new Opening([{ card: res.card, isNew: res.isNew }]));
+      return null;
+    });
   }
   lay() {
     const P = H > W * 1.1, L = this.L;
     L.P = P;
-    L.ph = P ? Math.min(380, H * .32) : Math.min(280, H * .39);
+    L.ph = P ? Math.min(360, H * .3) : Math.min(280, H * .39);
     L.pw = L.ph * .7;
     L.px = W / 2;
-    L.py = P ? H * .41 : H * .5;
+    L.py = P ? H * .435 : H * .5;
     L.titleY = P ? 150 : 108;
-    L.statusY = L.py + L.ph / 2 + (P ? 58 : 46);
+    L.statusY = L.py + L.ph / 2 + (P ? 52 : 46);
     if (P) {
       const bw = Math.min(460, W - 60);
-      this.main.set(W / 2 - bw / 2, H - 264, bw, 64);
-      this.coll.set(W / 2 - bw / 2, H - 182, bw, 56);
-      this.market.set(W / 2 - bw / 2, H - 100, bw, 56);
+      this.main.set(W / 2 - bw / 2, H - 244, bw, 60);
+      this.coll.set(W / 2 - bw / 2, H - 172, bw, 52);
+      this.market.set(W / 2 - bw / 2, H - 106, bw, 52);
     } else {
       this.main.set(W / 2 - 400, H - 96, 300, 60);
       this.coll.set(W / 2 - 80, H - 96, 230, 60);
       this.market.set(W / 2 + 170, H - 96, 230, 60);
     }
+    ctx.font = font(800, 22);
+    const chipW = ctx.measureText(fmtNum(game.coinsShown)).width + 70; // largeur du compteur de pièces
+    if (P) this.codes.set(16 + chipW + 10, 20, 112, 44); // portrait : à côté des pièces
+    else this.codes.set(16, 74, 124, 38);
     const r = freeReady();
     this.main.text = r ? `OUVRIR (GRATUIT x${freeCount()})` : 'ACHETER';
     this.main.price = r ? 0 : BOOSTER_PRICE;
@@ -52,6 +68,9 @@ class Home {
     this.wasCount = n;
     const over = this.overPack(ptr.x, ptr.y);
     this.packHover = approach(this.packHover, over ? 1 : 0, 8, dt);
+    // Inclinaison 3D : suit la souris, sinon se balance doucement
+    const tt = ptr.mouse && ptr.x > -900 ? clamp((ptr.x - L.px) / (L.pw * 1.6), -1, 1) : Math.sin(this.t * .8) * .5;
+    this.tilt = approach(this.tilt, tt, 6, dt);
     if (over) game.cursor = true;
     if (r) {
       this.spark += dt;
@@ -62,7 +81,7 @@ class Home {
           Math.random() < .5 ? THEME.steelLight : THEME.goldLight, 'star');
       }
     }
-    for (const b of [this.main, this.coll, this.market]) b.update(dt);
+    for (const b of [this.main, this.coll, this.market, this.codes]) b.update(dt);
     this.parts.update(dt);
     this.flash = Math.max(0, this.flash - dt * 1.5);
   }
@@ -105,16 +124,46 @@ class Home {
     g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,.18)'; g.stroke();
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ct, W - 16 - cw / 2, 41);
 
-    const cy = L.py + Math.sin(t * 2) * 10;
+    const lift = Math.sin(t * 2) * 10 + this.packHover * 12, cy = L.py - lift, n = freeCount();
+    // Lumière derrière : rayons dorés qui tournent dans les deux sens
     if (r) {
-      rays(g, L.px, cy, L.ph * 1.15, t * .35, a => `rgba(214,162,64,${a})`, .16, 14);
-      radialGlow(g, L.px, cy, L.ph * .9, a => `rgba(214,162,64,${a})`, .3 + .1 * Math.sin(t * 3));
+      rays(g, L.px, cy, L.ph * 1.25, t * .3, a => `rgba(214,162,64,${a})`, .14, 16);
+      rays(g, L.px, cy, L.ph * .95, -t * .45, a => `rgba(255,241,204,${a})`, .07, 10);
+      radialGlow(g, L.px, cy, L.ph * .95, a => `rgba(214,162,64,${a})`, .28 + .1 * Math.sin(t * 3));
     } else radialGlow(g, L.px, cy, L.ph * .75, a => `rgba(120,132,152,${a})`, .2);
+    // Ombre au sol (plus petite quand le paquet monte)
+    const fy = L.py + L.ph / 2 + 18, fk = 1 - lift / 60;
+    g.save(); g.translate(L.px, fy); g.scale(1, .22);
+    radialGlow(g, 0, 0, L.pw * .62 * fk, a => `rgba(0,0,0,${a})`, .7);
+    if (r) radialGlow(g, 0, 0, L.pw * .9, a => `rgba(214,162,64,${a})`, .18);
+    g.restore();
+    // Pile : un paquet fantôme derrière pour chaque booster gratuit en plus
+    for (let i = Math.min(n, MAX_FREE) - 1; i >= 1; i--) {
+      g.save();
+      g.translate(L.px + i * 13 * (i % 2 ? 1 : -1) * .9, cy + i * 5);
+      g.rotate((i % 2 ? 1 : -1) * (.05 + i * .025) + Math.sin(t * 1.1 + i) * .01);
+      drawPackGhost(g, 0, 0, L.pw, L.ph, .35 + i * .1);
+      g.restore();
+    }
+    // Paquet principal, incliné en 3D selon la souris
     g.save();
-    g.translate(L.px, cy); g.rotate(Math.sin(t * 1.3) * .04);
-    const sc = 1 + .07 * this.packHover + (r ? .015 * Math.sin(t * 4) : 0);
+    g.translate(L.px, cy);
+    const sc = 1 + .06 * this.packHover + (r ? .012 * Math.sin(t * 4) : 0), tl = this.tilt;
+    g.transform(1 - Math.abs(tl) * .09, tl * .07, 0, 1, 0, 0); // fausse rotation sur l'axe vertical
+    g.rotate(Math.sin(t * 1.3) * .025);
     g.scale(sc, sc);
-    drawPack(g, 0, 0, L.pw, L.ph, t, r);
+    drawPack(g, 0, 0, L.pw, L.ph, t, r, tl);
+    // Pastille « x5 » : nombre de boosters gratuits en stock
+    if (n > 1) {
+      const bx = L.pw / 2 - 6, by = -L.ph / 2 + 10, rad = 22, pop = 1 + .06 * Math.sin(t * 5);
+      g.save(); g.translate(bx, by); g.scale(pop, pop);
+      radialGlow(g, 0, 0, rad * 1.8, a => `rgba(232,184,101,${a})`, .45);
+      g.beginPath(); g.arc(0, 0, rad, 0, Math.PI * 2); g.fillStyle = goldMetal(g, -rad, rad); g.fill();
+      g.lineWidth = 2.5; g.strokeStyle = INKS; g.stroke();
+      g.font = font(800, 19); g.fillStyle = INKS; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('x' + n, 0, 1.5);
+      g.restore();
+    }
     g.restore();
     this.parts.draw(g);
 
@@ -147,11 +196,11 @@ class Home {
         radialGlow(g, bx + bw * prog, by + 5, 18, a => `rgba(244,216,150,${a})`, .7);
       }
     }
-    for (const b of [this.main, this.coll, this.market]) b.draw(g, t);
+    for (const b of [this.main, this.coll, this.market, this.codes]) b.draw(g, t);
     if (this.flash > 0) { g.fillStyle = `rgba(255,255,255,${this.flash * .45})`; g.fillRect(0, 0, W, H); }
   }
   click(x, y) {
-    if (this.main.click(x, y) || this.coll.click(x, y) || this.market.click(x, y)) return;
+    if (this.main.click(x, y) || this.coll.click(x, y) || this.market.click(x, y) || this.codes.click(x, y)) return;
     if (this.overPack(x, y)) {
       if (freeReady()) this.open('free');
       else game.toast('Booster gratuit dans ' + fmtTime(msLeft()), STEEL_L);

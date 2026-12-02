@@ -163,20 +163,19 @@ class Collection {
       }
     });
   }
-  /** Easter egg : on clique sur la carte divine verrouillée et on tape le code secret. */
+  /** Easter egg : on clique sur la carte divine verrouillée et la boîte à codes s'ouvre. */
   askSecret(c, x, y) {
-    setTimeout(() => { // laisse le clic se terminer avant d'ouvrir la boîte
-      const code = window.prompt('Pas encore trouvée !\nUn code, peut-être ?', '');
-      if (code === null) return;
-      if (code.trim() !== SECRET_CODE) { game.toast('Code faux…', GOLD_TXT); return; }
-      if (state.secretClaimed) { game.toast('Code déjà utilisé !', GOLD_TXT); return; }
-      state.secretClaimed = true; // le code ne marche qu'une seule fois
-      state.counts[c.id] = count(c.id) + 1;
-      save();
+    CodeBox.show('Pas encore trouvée… Un code, peut-être ?', code => {
+      const res = redeemCode(code);
+      if (res.error) return res.error;
       this.parts.burst(x, y, THEME.goldLight, 120, 160, 700, 'star');
-      this.parts.burst(x, y, partCol(c.r), 80, 120, 500, 'glow');
-      game.toast('✨ ' + c.name + ' débloqué ! ✨', GOLD_L);
-    }, 0);
+      if (res.card) {
+        this.parts.burst(x, y, partCol(res.card.r), 80, 120, 500, 'glow');
+        game.toast('✨ ' + res.card.name + ' débloqué ! ✨', GOLD_L);
+      }
+      if (res.coins) { game.flyCoins(x, y, res.coins); game.toast('+' + fmtNum(res.coins) + ' MemeCoins', '#FFE58A'); }
+      return null;
+    });
   }
   drag(dy) { if (this.zoom < 0) { this.target = clamp(this.target - dy, 0, this.L.maxScroll); this.scroll = this.target; } }
   key(k) {

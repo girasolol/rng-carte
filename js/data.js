@@ -46,10 +46,28 @@ const CARDS = [
     desc: "Mèche grise sur les yeux, lunettes d'aviateur baissées sur le nez et blouson à col en mouton avec un écusson Texas. Micro à la main." },
   { id: 'kaaris', name: 'Kaaris', r: 'MYTHIQUE', atk: 99, def: 92, whole: false, fx: .5, fy: .4,
     desc: "Torse nu dans le noir complet, lunettes de soleil, bras énormes et bracelets dorés à pointes. Il ne sourit pas. Du tout." },
+  { id: 'misery', name: 'Misery', r: 'COMMUN', atk: 16, def: 27, whole: true, fx: .5, fy: .5,
+    desc: "Quelqu'un au milieu d'une rue, en t-shirt et short imprimés de son propre visage. Et elle porte aussi un masque de ce visage. Trop de visages." },
+  { id: 'la_fleche', name: 'La Fleche', r: 'COMMUN', atk: 28, def: 18, whole: false, fx: .5, fy: .3,
+    desc: "En doudoune noire devant un énorme plateau de frites, le regard au loin. « La Fleche dégaine le shawa au snack »." },
+  { id: 'pessi', name: 'Pessi', r: 'RARE', atk: 45, def: 33, whole: false, fx: .5, fy: .45,
+    desc: "Un visage chauve tout déformé aux oreilles pointues et au sourire à trous, en maillot rayé. La version de Messi achetée sur un site louche." },
+  { id: 'charlie_kirky', name: 'Charie Charlie Kirky', r: 'RARE', atk: 34, def: 48, whole: true, fx: .5, fy: .5,
+    desc: "Une tête collée sur un corps en crop top blanc et short Nike Pro, mains dans le dos, au milieu d'un parking vide. Le montage est assumé." },
+  { id: 'youtubeurs_minecraft', name: 'Les youtubeur minecraft après la popularité', r: 'EPIQUE', atk: 66, def: 55, whole: false, fx: .5, fy: .4,
+    desc: "Photo d'identité judiciaire : un homme aux cheveux gris, mal rasé, le regard vide devant un mur beige. Ça a mal tourné." },
+  { id: 'big_yahu', name: 'Big yahu', r: 'LEGENDAIRE', atk: 87, def: 72, whole: false, fx: .5, fy: .5,
+    desc: "Un homme aux cheveux blancs en costume-cravate fixe l'objectif, sourcils froncés, avec en gros le texte « *TEL AVIV IMPRESSED* »." },
   { id: 'son_goku', name: 'Son Goku', r: 'DIVIN', atk: 150, def: 140, whole: false, fx: .5, fy: .3, noSell: true,
     desc: "Le guerrier le plus puissant de l'univers… au volant d'un vieux tracteur orange tout rouillé, l'air tranquille. Même les dieux font les moissons." },
 ];
-const SECRET_CARD = 'son_goku', SECRET_CODE = '67';
+// Codes à taper (bouton CODES sur l'accueil). Chaque code ne marche qu'une seule fois par joueur.
+// card = carte offerte, coins = MemeCoins offerts (les deux sont possibles).
+const CODES = {
+  '67': { card: 'son_goku' },
+};
+// Carte de l'easter egg : cliquer dessus dans la collection quand on ne l'a pas ouvre la boîte à codes
+const SECRET_CARD = 'son_goku';
 for (const c of CARDS) {
   const R = RAR[c.r];
   if (c.atk < R.min || c.atk > R.max || c.def < R.min || c.def > R.max) console.warn('Stats hors plage :', c.name);

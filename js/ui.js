@@ -158,3 +158,43 @@ function coinChip(g, x, y, alignRight = false) {
   g.restore();
   game.coinTarget = { x: x + 25, y: y + h / 2 };
 }
+
+/**
+ * Boîte « code secret » : un vrai champ texte HTML par-dessus le canvas (pour avoir le clavier sur mobile).
+ * onSubmit(code) renvoie un message d'erreur (la boîte reste ouverte) ou null (la boîte se ferme).
+ */
+const CodeBox = {
+  open: false,
+  show(sub, onSubmit) {
+    const box = document.getElementById('codeBox'), input = document.getElementById('codeInput');
+    const err = document.getElementById('codeErr');
+    document.getElementById('codeSub').textContent = sub;
+    err.textContent = ''; input.value = '';
+    this.onSubmit = onSubmit; this.open = true;
+    box.hidden = false;
+    requestAnimationFrame(() => box.classList.add('show'));
+    setTimeout(() => input.focus(), 50);
+  },
+  hide() {
+    const box = document.getElementById('codeBox');
+    this.open = false; box.classList.remove('show');
+    setTimeout(() => { if (!this.open) box.hidden = true; }, 200);
+  },
+  init() {
+    const form = document.getElementById('codeForm'), input = document.getElementById('codeInput');
+    const err = document.getElementById('codeErr'), card = form;
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const msg = this.onSubmit ? this.onSubmit(input.value) : null;
+      if (msg) {
+        err.textContent = msg;
+        card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); // petite secousse
+        input.select();
+      } else this.hide();
+    });
+    document.getElementById('codeCancel').addEventListener('click', () => this.hide());
+    document.getElementById('codeBox').addEventListener('pointerdown', e => { if (e.target.id === 'codeBox') this.hide(); });
+    input.addEventListener('keydown', e => { if (e.key === 'Escape') this.hide(); e.stopPropagation(); });
+  },
+};
+CodeBox.init();

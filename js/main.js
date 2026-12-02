@@ -26,7 +26,11 @@ cv.addEventListener('pointerup', e => {
 cv.addEventListener('pointercancel', () => { ptr.down = false; ptr.x = -999; ptr.y = -999; });
 cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { ptr.x = -999; ptr.y = -999; } });
 cv.addEventListener('wheel', e => { e.preventDefault(); game.drag(-e.deltaY * .7); }, { passive: false });
-window.addEventListener('keydown', e => { if (e.key === ' ') e.preventDefault(); game.key(e.key); });
+window.addEventListener('keydown', e => {
+  if (CodeBox.open) return; // on tape un code : le jeu ne réagit pas au clavier
+  if (e.key === ' ') e.preventDefault();
+  game.key(e.key);
+});
 
 game.screen = new Home();
 let last = performance.now();
