@@ -26,7 +26,8 @@ class Gadgets {
     this.items.forEach((it, i) => {
       const y = L.top + i * (L.ph + L.gap), owned = hasGadget(it.gd.id);
       it.btn.set(L.px + L.pw - L.bw - 20, y + L.ph / 2 - 26, L.bw, 52);
-      it.btn.text = owned ? 'UTILISER' : 'ACHETER';
+      // gadget passif (il marche tout seul) : le bouton montre son état au lieu de UTILISER
+      it.btn.text = !owned ? 'ACHETER' : it.gd.id === 'reroll' ? `CARTOUCHES ${state.ammo}/${AMMO_MAX}` : 'UTILISER';
       it.btn.price = owned ? 0 : it.gd.price;
       it.btn.enabled = owned || canPay(it.gd.price);
       [it.btn.c1, it.btn.c2] = owned ? BTN.main : BTN.sell;
@@ -44,6 +45,9 @@ class Gadgets {
   /** Ce que fait chaque gadget quand on clique sur UTILISER */
   use(gd) {
     if (gd.id === 'autospin') game.go(new AutoSpin());
+    else if (gd.id === 'reroll') game.toast(state.ammo < AMMO_MAX
+      ? `Il s'utilise en ouvrant un booster • recharge dans ${reloadLeft()} booster${reloadLeft() > 1 ? 's' : ''}`
+      : 'Chargé ! Tire sur une carte en ouvrant un booster', GOLD_L);
   }
   update(dt) {
     this.t += dt; this.lay();
@@ -94,6 +98,9 @@ class Gadgets {
       g.beginPath(); g.arc(0, 0, is * .42, 0, Math.PI * 2); g.stroke();
       g.restore();
       drawPack(g, ix, iy, is * .42, is * .6, t, owned);
+    } else if (it.gd.id === 'reroll') { // viseur + 3 cartouches
+      crosshair(g, ix, iy - is * .1, is * .26, owned ? 1 : .55, owned ? t : 0);
+      for (let k = 0; k < AMMO_MAX; k++) shell(g, ix + (k - 1) * 14, iy + is * .3, .75, !owned || k < state.ammo);
     }
     // texte
     const tx = x + 32 + is, tw = L.pw - (tx - x) - L.bw - 36;

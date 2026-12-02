@@ -2,7 +2,7 @@
 // La sauvegarde (dans le navigateur) et la logique : tirage RNG, boosters, vente.
 
 const state = (() => {
-  const empty = { counts: {}, coins: 0, lastFree: 0, opened: 0, codesUsed: [], gadgets: [] };
+  const empty = { counts: {}, coins: 0, lastFree: 0, opened: 0, codesUsed: [], gadgets: [], ammo: 0, reload: 0 };
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (raw) {
@@ -92,6 +92,7 @@ function openBooster(kind) {
     res.push({ card, isNew: before === 0 });
   }
   state.opened++;
+  if (hasGadget('reroll') && ++state.reload >= RELOAD_EVERY) { state.reload = 0; state.ammo = AMMO_MAX; } // fusil rechargé
   save();
   return res;
 }
@@ -155,6 +156,7 @@ const hasGadget = id => state.gadgets.includes(id);
 function buyGadget(gd) {
   if (hasGadget(gd.id) || !pay(gd.price)) return false;
   state.gadgets.push(gd.id);
+  if (gd.id === 'reroll') { state.ammo = AMMO_MAX; state.reload = 0; } // livré chargé
   save();
   return true;
 }
@@ -165,3 +167,16 @@ function boosterChance(card) {
   const one = RAR[card.r].rate / total / pool;
   return 1 - Math.pow(1 - one, PER_BOOSTER);
 }
+/** Fusil à re-tirage : la carte visée quitte la collection et une autre est tirée à sa place.
+ *  Renvoie { card, isNew } comme openBooster, ou null s'il n'y a plus de cartouche. */
+function rerollCard(card) {
+  if (!hasGadget('reroll') || state.ammo <= 0 || count(card.id) <= 0) return null;
+  state.ammo--;
+  state.counts[card.id]--;
+  const nc = drawRandomCard(), before = count(nc.id);
+  state.counts[nc.id] = before + 1;
+  save();
+  return { card: nc, isNew: before === 0 };
+}
+/** Boosters encore à ouvrir avant la prochaine recharge */
+const reloadLeft = () => RELOAD_EVERY - (state.reload || 0);

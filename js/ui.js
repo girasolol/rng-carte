@@ -167,3 +167,42 @@ function coinChip(g, x, y, alignRight = false) {
   g.restore();
   game.coinTarget = { x: x + 25, y: y + h / 2 };
 }
+
+/** Une cartouche (fusil à re-tirage) : douille dorée + pointe, ou vide en gris */
+function shell(g, x, y, s, full) {
+  const w = 10 * s, h = 26 * s;
+  g.save();
+  rr(g, x - w / 2, y - h / 2 + 7 * s, w, h - 7 * s, 2 * s);
+  g.fillStyle = full ? '#C9302C' : 'rgba(255,255,255,.12)'; g.fill();
+  rr(g, x - w / 2, y + h / 2 - 7 * s, w, 7 * s, 1.5 * s);
+  g.fillStyle = full ? '#E8B865' : 'rgba(255,255,255,.18)'; g.fill();
+  g.beginPath(); g.moveTo(x - w / 2, y - h / 2 + 7 * s); g.quadraticCurveTo(x, y - h / 2 - 3 * s, x + w / 2, y - h / 2 + 7 * s);
+  g.fillStyle = full ? '#8E1F1C' : 'rgba(255,255,255,.08)'; g.fill();
+  g.restore();
+}
+/** Pastille « cartouches » : 3 douilles + recharge. Renvoie sa largeur. */
+function ammoChip(g, x, y, alignRight = false) {
+  const h = 48, sub = state.ammo < AMMO_MAX ? `recharge dans ${reloadLeft()}` : 'chargé !';
+  g.font = font(700, 13);
+  const w = 30 + AMMO_MAX * 16 + 12 + g.measureText(sub).width + 18;
+  if (alignRight) x -= w;
+  rr(g, x, y, w, h, h / 2); g.fillStyle = PANEL; g.fill();
+  g.lineWidth = 2; g.strokeStyle = state.ammo ? 'rgba(201,48,44,.8)' : 'rgba(255,255,255,.18)'; g.stroke();
+  for (let i = 0; i < AMMO_MAX; i++) shell(g, x + 26 + i * 16, y + h / 2, 1, i < state.ammo);
+  g.fillStyle = 'rgba(255,255,255,.7)'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText(sub, x + 30 + AMMO_MAX * 16, y + h / 2 + 1);
+  return w;
+}
+/** Viseur rouge (survol d'une carte qu'on peut re-tirer) */
+function crosshair(g, x, y, r, a, t) {
+  g.save();
+  g.globalAlpha = a; g.translate(x, y); g.rotate(t * .8);
+  g.strokeStyle = '#FF4B4B'; g.lineWidth = 3; g.lineCap = 'round';
+  g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.arc(0, 0, r * .25, 0, Math.PI * 2); g.stroke();
+  for (let i = 0; i < 4; i++) {
+    g.rotate(Math.PI / 2);
+    g.beginPath(); g.moveTo(r * .55, 0); g.lineTo(r * 1.3, 0); g.stroke();
+  }
+  g.restore();
+}

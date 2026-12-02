@@ -6,7 +6,8 @@ const TEAR = 1.9, DEAL = 2.0, STAGGER = .16, DEAL_DUR = .6, FLIP = .6;
 class Opening {
   constructor(res) {
     this.t = 0; this.parts = new Particles(); this.popups = [];
-    this.slots = res.map(d => ({ d, flip: -1, done: false, hover: 0, spk: 0, sold: false, soldT: 0, x: 0, y: 0 }));
+    this.slots = res.map(d => ({ d, flip: -1, done: false, hover: 0, aim: 0, spk: 0, sold: false, soldT: 0, x: 0, y: 0 }));
+    this.gun = hasGadget('reroll'); // fusil à re-tirage
     this.best = res.reduce((b, d) => rank(d.card.r) > rank(b) ? d.card.r : b, 'COMMUN');
     this.torn = false; this.flash = 0; this.shake = 0; this.leak = 0; this.L = {};
     this.reveal = new Btn('TOUT RÉVÉLER', ...BTN.alt, () => this.revealAll());
@@ -52,6 +53,20 @@ class Opening {
   }
   sellableDups() { return this.slots.filter(s => !s.d.isNew && !s.sold && canSell(s.d.card) && count(s.d.card.id) > 1); }
   has(s, x, y) { return Math.abs(x - s.x) < this.L.cw / 2 && Math.abs(y - s.y) < this.L.ch / 2; }
+  /** Carte retournée (animation finie), pas vendue, et il reste une cartouche */
+  canShoot(s) { return this.gun && state.ammo > 0 && s.done && !s.sold && this.t >= s.flip + FLIP; }
+  shoot(s) {
+    const res = rerollCard(s.d.card);
+    if (!res) return;
+    const old = s.d.card;
+    this.parts.burst(s.x, s.y, [255, 75, 75], 60, 160, 620, 'glow');
+    this.parts.burst(s.x, s.y, WHITE, 30, 120, 480, 'star');
+    this.parts.burst(s.x, s.y, partCol(old.r), 50, 100, 420, 'conf');
+    this.shake = Math.max(this.shake, .9); this.flash = Math.max(this.flash, .35);
+    // la carte se retourne à nouveau et révèle la nouvelle
+    Object.assign(s, { d: res, flip: this.t, done: false, spk: 0, aim: 0 });
+    game.toast(`PAN ! ${old.name} re-tirée (${state.ammo} cartouche${state.ammo > 1 ? 's' : ''})`, '#FF8A8A');
+  }
 
   update(dt) {
     this.t += dt; this.lay();
@@ -62,7 +77,9 @@ class Opening {
     this.slots.forEach((s, i) => {
       const over = this.landed(i) && s.flip < 0 && this.has(s, ptr.x, ptr.y);
       s.hover = approach(s.hover, over ? 1 : 0, 12, dt);
-      if (over) game.cursor = true;
+      const aim = this.canShoot(s) && this.has(s, ptr.x, ptr.y);
+      s.aim = approach(s.aim, aim ? 1 : 0, 12, dt);
+      if (over || aim) game.cursor = true;
       if (s.flip < 0) anyHidden = true;
       if (s.flip >= 0 && !s.done && t >= s.flip + FLIP / 2) this.revealFx(s);
       if (s.sold) s.soldT += dt;
@@ -135,7 +152,13 @@ class Opening {
   click(x, y) {
     if (!this.torn) { this.t = TEAR; return; }
     for (const b of [this.reveal, this.sell, this.cont, this.coll]) if (b.click(x, y)) return;
-    this.slots.forEach((s, i) => { if (this.landed(i) && s.flip < 0 && this.has(s, x, y)) s.flip = this.t; });
+    for (const [i, s] of this.slots.entries()) {
+      if (!this.has(s, x, y)) continue;
+      if (this.landed(i) && s.flip < 0) s.flip = this.t;
+      else if (this.canShoot(s)) this.shoot(s);
+      else if (this.gun && s.done && !s.sold && state.ammo <= 0) game.toast(`Plus de cartouches ! Recharge dans ${reloadLeft()} booster${reloadLeft() > 1 ? 's' : ''}`, STEEL_L);
+      return;
+    }
   }
   key(k) {
     if (k === ' ' || k === 'Enter') {
@@ -154,12 +177,14 @@ class Opening {
     if (!this.torn) this.drawIntro(g); else this.drawTorn(g);
     for (const s of this.slots) this.drawBehind(g, s);
     this.slots.forEach((s, i) => this.drawSlot(g, s, i));
+    for (const s of this.slots) if (s.aim > .01) crosshair(g, s.x, s.y, L.cw * .3, s.aim, t);
     this.parts.draw(g);
     for (const p of this.popups) this.drawPopup(g, p);
     let head = null;
     if (!this.torn) head = 'Ça tremble...';
     else if (this.reveal.visible) head = L.P ? 'Touche une carte pour la retourner' : 'Clique sur une carte pour la retourner';
-    else if (this.allDone()) head = 'Booster terminé !';
+    else if (this.allDone()) head = this.gun && state.ammo > 0 && this.slots.some(s => this.canShoot(s))
+      ? (L.P ? 'Touche une carte pour la re-tirer !' : 'Tire sur une carte pour la re-tirer !') : 'Booster terminé !';
     if (head) {
       const a = .65 + .35 * Math.sin(t * 4);
       g.font = font(800, 26);
@@ -168,6 +193,7 @@ class Opening {
     for (const b of [this.reveal, this.sell, this.cont, this.coll]) b.draw(g, t);
     g.restore();
     coinChip(g0, W - 16, H > W * 1.1 ? 66 : 16, true);
+    if (this.gun && this.torn) ammoChip(g0, 16, H > W * 1.1 ? 66 : 16);
     if (this.flash > 0) { g0.fillStyle = `rgba(255,255,255,${this.flash * .85})`; g0.fillRect(0, 0, W, H); }
   }
   drawIntro(g) {

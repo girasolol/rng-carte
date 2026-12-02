@@ -68,6 +68,10 @@ const CARDS = [
     desc: "Gros plan sur un crâne chauve devant un mur blanc, quelques cheveux rebelles sur le dessus et un immense sourire plein de dents. Il te regarde droit dans l'âme." },
   { id: 'prosper_fitness', name: 'Prosper Fitness', r: 'LEGENDAIRE', atk: 89, def: 81, whole: false, fx: .5, fy: .25,
     desc: "Torse nu, barbe taillée au millimètre et abdos sculptés dans le marbre, il marche vers toi en jogging. Photo tellement lumineuse qu'elle brille toute seule." },
+  { id: 'fivem', name: 'On a déjà ça sur FiveM', r: 'RARE', atk: 37, def: 45, whole: false, fx: .5, fy: .4,
+    desc: "Un streamer barbu à lunettes, capuche noire et micro-casque, fixe la caméra l'air pas impressionné. Peu importe ce que tu lui montres : on a déjà ça sur FiveM." },
+  { id: 'tung_sahur', name: 'Tung Tung Tung Sahur', r: 'MYTHIQUE', atk: 98, def: 93, whole: false, fx: .45, fy: .25,
+    desc: "Un morceau de bois avec de grands yeux et un sourire flippant, une batte de baseball à la main, planté dans un village désert la nuit. Si tu entends « tung tung tung »… cours." },
   { id: 'son_goku', name: 'Son Goku', r: 'DIVIN', atk: 150, def: 140, whole: false, fx: .5, fy: .3, noSell: true,
     desc: "Le guerrier le plus puissant de l'univers… au volant d'un vieux tracteur orange tout rouillé, l'air tranquille. Même les dieux font les moissons." },
   { id: 'andys', name: "Andy'S", r: 'DIVIN', atk: 147, def: 133, whole: false, fx: .5, fy: .45, noSell: true,
@@ -104,8 +108,12 @@ const MARKET_SELLERS = ['xX_Sigma_Xx', 'LeVendeurDuDimanche', 'Mamie_Cartes', 'K
 // Gadgets : des améliorations qu'on achète UNE fois avec des MemeCoins (page GADGETS).
 // Pour en ajouter un : une ligne ici + ce qu'il fait quand on clique sur UTILISER (js/screens/gadgets.js).
 const GADGETS = [
-  { id: 'autospin', name: 'Auto-Spin', price: 2500,
+  { id: 'autospin', name: 'Auto-Spin', price: 5000,
     desc: "Choisis une carte : les boosters s'ouvrent tout seuls tant que tu as des MemeCoins, jusqu'à ce qu'elle tombe." },
+  { id: 'reroll', name: 'Fusil à Re-tirage', price: 10000, passive: true,
+    desc: "3 cartouches rechargées tous les 5 boosters. Pendant une ouverture, tire sur une carte retournée : elle disparaît et une autre est tirée au hasard." },
 ];
 const GADGET_SLOTS = 3;         // emplacements affichés sur la page (les vides = « bientôt »)
 const AUTOSPIN_DELAY = 0.3;     // secondes entre 2 boosters en auto-spin
+const AMMO_MAX = 3;             // Fusil à re-tirage : cartouches max...
+const RELOAD_EVERY = 5;         // ... rechargées tous les 5 boosters ouverts
