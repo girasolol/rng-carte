@@ -9,18 +9,16 @@ class Home {
       { onDisabled: () => game.toast('Pas assez de MemeCoins ! Vends des doublons.', GOLD_L) });
     this.coll = new Btn('COLLECTION', ...BTN.alt, () => game.go(new Collection()));
     this.market = new Btn('MARKET', ...BTN.alt, () => game.go(new Market()));
+    this.gadgets = new Btn('GADGETS', ...BTN.alt, () => game.go(new Gadgets()));
     this.codes = new Btn('CODES', ...BTN.alt, () => this.askCode());
+    this.btns = [this.main, this.coll, this.market, this.gadgets, this.codes];
     this.tilt = 0;
   }
-  /** Bouton CODES : on tape un code, et s'il donne une carte on l'ouvre comme un booster. */
+  /** Bouton CODES : si le code donne une carte, on l'ouvre comme un booster d'une seule carte. */
   askCode() {
-    CodeBox.show('Entre un code pour débloquer une récompense.', code => {
-      const res = redeemCode(code);
-      if (res.error) return res.error; // la boîte reste ouverte et affiche l'erreur
-      if (res.coins) { game.flyCoins(W / 2, H / 2, res.coins); game.toast('+' + fmtNum(res.coins) + ' MemeCoins', '#FFE58A'); }
-      if (res.card) game.go(new Opening([{ card: res.card, isNew: res.isNew }]));
-      return null;
-    });
+    promptCode('Entre un code pour débloquer une récompense.',
+      (card, isNew) => game.go(new Opening([{ card, isNew }])),
+      () => { this.flash = 1; this.parts.burst(this.L.px, this.L.py, THEME.goldLight, 120, 160, 700, 'star'); });
   }
   lay() {
     const P = H > W * 1.1, L = this.L;
@@ -33,22 +31,23 @@ class Home {
     L.statusY = L.py + L.ph / 2 + (P ? 52 : 46);
     if (P) {
       const bw = Math.min(460, W - 60);
-      this.main.set(W / 2 - bw / 2, H - 244, bw, 60);
-      this.coll.set(W / 2 - bw / 2, H - 172, bw, 52);
-      this.market.set(W / 2 - bw / 2, H - 106, bw, 52);
+      this.main.set(W / 2 - bw / 2, H - 250, bw, 60);
+      const hw = (bw - 14) / 2;
+      this.coll.set(W / 2 - bw / 2, H - 178, hw, 52);
+      this.market.set(W / 2 - bw / 2 + hw + 14, H - 178, hw, 52);
+      this.gadgets.set(W / 2 - bw / 2, H - 114, bw, 52);
     } else {
-      this.main.set(W / 2 - 400, H - 96, 300, 60);
-      this.coll.set(W / 2 - 80, H - 96, 230, 60);
-      this.market.set(W / 2 + 170, H - 96, 230, 60);
+      const gap = 18, total = Math.min(1000, W - 40), mw = total * .31, ow = (total - mw - 3 * gap) / 3;
+      let x = W / 2 - total / 2;
+      this.main.set(x, H - 96, mw, 60); x += mw + gap;
+      for (const b of [this.coll, this.market, this.gadgets]) { b.set(x, H - 96, ow, 60); x += ow + gap; }
     }
-    ctx.font = font(800, 22);
-    const chipW = ctx.measureText(fmtNum(game.coinsShown)).width + 70; // largeur du compteur de pièces
-    if (P) this.codes.set(16 + chipW + 10, 20, 112, 44); // portrait : à côté des pièces
+    if (P) this.codes.set(W / 2 - 56, 20, 112, 44); // portrait : en haut au milieu
     else this.codes.set(16, 74, 124, 38);
     const r = freeReady();
     this.main.text = r ? `OUVRIR (GRATUIT x${freeCount()})` : 'ACHETER';
     this.main.price = r ? 0 : BOOSTER_PRICE;
-    this.main.enabled = r || state.coins >= BOOSTER_PRICE;
+    this.main.enabled = r || canPay(BOOSTER_PRICE);
   }
   open(kind) {
     kind = kind || (freeReady() ? 'free' : 'buy');
@@ -81,7 +80,7 @@ class Home {
           Math.random() < .5 ? THEME.steelLight : THEME.goldLight, 'star');
       }
     }
-    for (const b of [this.main, this.coll, this.market, this.codes]) b.update(dt);
+    for (const b of this.btns) b.update(dt);
     this.parts.update(dt);
     this.flash = Math.max(0, this.flash - dt * 1.5);
   }
@@ -118,7 +117,7 @@ class Home {
     this.drawTitle(g);
     coinChip(g, 16, 16);
     g.font = font(800, 18);
-    const ct = `${uniqueOwned()} / ${CARDS.length} cartes`;
+    const ct = `${uniqueOwned()} / ${visibleCards().length} cartes`;
     const cw = g.measureText(ct).width + 36;
     rr(g, W - 16 - cw, 18, cw, 44, 22); g.fillStyle = PANEL; g.fill();
     g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,.18)'; g.stroke();
@@ -196,11 +195,11 @@ class Home {
         radialGlow(g, bx + bw * prog, by + 5, 18, a => `rgba(244,216,150,${a})`, .7);
       }
     }
-    for (const b of [this.main, this.coll, this.market, this.codes]) b.draw(g, t);
+    for (const b of this.btns) b.draw(g, t);
     if (this.flash > 0) { g.fillStyle = `rgba(255,255,255,${this.flash * .45})`; g.fillRect(0, 0, W, H); }
   }
   click(x, y) {
-    if (this.main.click(x, y) || this.coll.click(x, y) || this.market.click(x, y) || this.codes.click(x, y)) return;
+    if (this.btns.some(b => b.click(x, y))) return;
     if (this.overPack(x, y)) {
       if (freeReady()) this.open('free');
       else game.toast('Booster gratuit dans ' + fmtTime(msLeft()), STEEL_L);
@@ -210,5 +209,6 @@ class Home {
     if (k === ' ' || k === 'Enter') this.open();
     else if (k === 'c' || k === 'C') game.go(new Collection());
     else if (k === 'm' || k === 'M') game.go(new Market());
+    else if (k === 'g' || k === 'G') game.go(new Gadgets());
   }
 }

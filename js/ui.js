@@ -143,18 +143,27 @@ class Btn {
 }
 
 function coinChip(g, x, y, alignRight = false) {
-  g.font = font(800, 22);
-  const txt = fmtNum(game.coinsShown);
-  const w = g.measureText(txt).width + 70, h = 48;
+  const inf = isInfinite(); // code « Mc Pao » : ∞ + temps restant
+  const txt = inf ? '∞' : fmtNum(game.coinsShown), timer = inf ? fmtTime(infiniteLeft()) : '';
+  g.font = font(800, 16);
+  const tw = inf ? g.measureText(timer).width + 12 : 0;
+  g.font = font(800, inf ? 30 : 22);
+  const w = g.measureText(txt).width + 70 + tw, h = 48;
   if (alignRight) x -= w;
   const sc = 1 + .18 * game.coinPop;
   g.save();
   g.translate(x + w / 2, y + h / 2); g.scale(sc, sc); g.translate(-x - w / 2, -y - h / 2);
+  if (inf) glowRR(g, x, y, w, h, h / 2, a => hsl(game.t * .3, 85, 62, a), .7, 12);
   rr(g, x, y, w, h, h / 2); g.fillStyle = PANEL; g.fill();
-  g.lineWidth = 2; g.strokeStyle = `rgba(255,199,44,${.5 + .5 * game.coinPop})`; g.stroke();
+  g.lineWidth = 2; g.strokeStyle = inf ? hsl(game.t * .3, 85, 65) : `rgba(255,199,44,${.5 + .5 * game.coinPop})`; g.stroke();
   coin(g, x + 25, y + h / 2, 15);
-  g.font = font(800, 22); g.fillStyle = '#FFE58A'; g.textAlign = 'left'; g.textBaseline = 'middle';
-  g.fillText(txt, x + 47, y + h / 2 + 2);
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.font = font(800, inf ? 30 : 22); g.fillStyle = '#FFE58A';
+  g.fillText(txt, x + 47, y + h / 2 + (inf ? 1 : 2));
+  if (inf) {
+    g.font = font(800, 16); g.fillStyle = 'rgba(255,255,255,.7)';
+    g.fillText(timer, x + w - tw - 14, y + h / 2 + 2);
+  }
   g.restore();
   game.coinTarget = { x: x + 25, y: y + h / 2 };
 }
@@ -198,3 +207,60 @@ const CodeBox = {
   },
 };
 CodeBox.init();
+/**
+ * Ouvre la boîte à codes et utilise le code tapé (voir redeemCode dans state.js).
+ * onCard(card, isNew) si le code donne une carte, onInfinite() pour le code des MemeCoins infinis.
+ */
+function promptCode(sub, onCard, onInfinite) {
+  CodeBox.show(sub, raw => {
+    if (!String(raw).trim()) return 'Tape un code !';
+    const res = redeemCode(raw);
+    if (res.err === 'faux') return 'Code faux…';
+    if (res.err === 'utilise') return 'Code déjà utilisé !';
+    if (res.infinite) {
+      game.toast('∞ MemeCoins infinis pendant 5 min ! ∞', GOLD_L);
+      if (onInfinite) onInfinite();
+    } else onCard(res.card, count(res.card.id) === 1);
+    return null;
+  });
+}
+
+/** Une cartouche (fusil à re-tirage) : douille dorée + pointe, ou vide en gris */
+function shell(g, x, y, s, full) {
+  const w = 10 * s, h = 26 * s;
+  g.save();
+  rr(g, x - w / 2, y - h / 2 + 7 * s, w, h - 7 * s, 2 * s);
+  g.fillStyle = full ? '#C9302C' : 'rgba(255,255,255,.12)'; g.fill();
+  rr(g, x - w / 2, y + h / 2 - 7 * s, w, 7 * s, 1.5 * s);
+  g.fillStyle = full ? '#E8B865' : 'rgba(255,255,255,.18)'; g.fill();
+  g.beginPath(); g.moveTo(x - w / 2, y - h / 2 + 7 * s); g.quadraticCurveTo(x, y - h / 2 - 3 * s, x + w / 2, y - h / 2 + 7 * s);
+  g.fillStyle = full ? '#8E1F1C' : 'rgba(255,255,255,.08)'; g.fill();
+  g.restore();
+}
+/** Pastille « cartouches » : 3 douilles + recharge. Renvoie sa largeur. */
+function ammoChip(g, x, y, alignRight = false) {
+  const h = 48, sub = state.ammoLock && state.ammo ? 'ce booster seulement !'
+    : state.ammo < AMMO_MAX ? `recharge dans ${reloadLeft()}` : 'chargé !';
+  g.font = font(700, 13);
+  const w = 30 + AMMO_MAX * 16 + 12 + g.measureText(sub).width + 18;
+  if (alignRight) x -= w;
+  rr(g, x, y, w, h, h / 2); g.fillStyle = PANEL; g.fill();
+  g.lineWidth = 2; g.strokeStyle = state.ammo ? 'rgba(201,48,44,.8)' : 'rgba(255,255,255,.18)'; g.stroke();
+  for (let i = 0; i < AMMO_MAX; i++) shell(g, x + 26 + i * 16, y + h / 2, 1, i < state.ammo);
+  g.fillStyle = 'rgba(255,255,255,.7)'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText(sub, x + 30 + AMMO_MAX * 16, y + h / 2 + 1);
+  return w;
+}
+/** Viseur rouge (survol d'une carte qu'on peut re-tirer) */
+function crosshair(g, x, y, r, a, t) {
+  g.save();
+  g.globalAlpha = a; g.translate(x, y); g.rotate(t * .8);
+  g.strokeStyle = '#FF4B4B'; g.lineWidth = 3; g.lineCap = 'round';
+  g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.arc(0, 0, r * .25, 0, Math.PI * 2); g.stroke();
+  for (let i = 0; i < 4; i++) {
+    g.rotate(Math.PI / 2);
+    g.beginPath(); g.moveTo(r * .55, 0); g.lineTo(r * 1.3, 0); g.stroke();
+  }
+  g.restore();
+}

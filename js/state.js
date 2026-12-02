@@ -2,13 +2,18 @@
 // La sauvegarde (dans le navigateur) et la logique : tirage RNG, boosters, vente.
 
 const state = (() => {
-  const empty = { counts: {}, coins: 0, lastFree: 0, opened: 0, usedCodes: [] };
+  const empty = { counts: {}, coins: 0, lastFree: 0, opened: 0, codesUsed: [], gadgets: [], ammo: 0, reload: 0, ammoLock: 0 };
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (raw) {
       const s = Object.assign(empty, JSON.parse(raw));
-      // anciennes sauvegardes : le code 67 était noté dans secretClaimed
-      if (s.secretClaimed && !s.usedCodes.includes('67')) s.usedCodes.push('67');
+      if (!Array.isArray(s.codesUsed)) s.codesUsed = [];
+      if (!Array.isArray(s.gadgets)) s.gadgets = [];
+      if (s.secretClaimed && !s.codesUsed.includes('67')) s.codesUsed.push('67'); // ancienne sauvegarde
+      if (Array.isArray(s.usedCodes)) { // codes notés par l'ancien bouton CODES de l'accueil
+        for (const c of s.usedCodes) if (!s.codesUsed.includes(c.toLowerCase())) s.codesUsed.push(c.toLowerCase());
+        delete s.usedCodes;
+      }
       delete s.secretClaimed;
       return s;
     }
@@ -20,6 +25,33 @@ function save() {
 }
 const count = id => state.counts[id] || 0;
 const uniqueOwned = () => CARDS.filter(c => count(c.id) > 0).length;
+/** Les cartes qu'on a le droit de voir : les divines seulement une fois débloquées */
+const visibleCards = () => CARDS.filter(c => !isSecret(c) || count(c.id) > 0);
+/** Résultat : { card } ou { infinite: true } si ok, sinon { err: 'faux' | 'utilise' } */
+function redeemCode(raw) {
+  const code = String(raw).normalize('NFC').trim().toLowerCase(), id = CODES[code]; // NFC : « é » tapé de 2 façons = pareil
+  if (code.replace(/\s+/g, '') === INFINITE_CODE) { // réutilisable : relance juste les 5 min
+    state.infiniteUntil = Date.now() + INFINITE_TIME;
+    save();
+    return { infinite: true };
+  }
+  const card = id && CARDS.find(c => c.id === id);
+  if (!card) return { err: 'faux' };
+  if (state.codesUsed.includes(code)) return { err: 'utilise' };
+  state.codesUsed.push(code); // chaque code ne marche qu'une seule fois
+  state.counts[id] = count(id) + 1;
+  save();
+  return { card };
+}
+// MemeCoins infinis (code « Mc Pao ») : on peut tout payer et rien n'est retiré
+const infiniteLeft = () => Math.max(0, Math.min(INFINITE_TIME, (state.infiniteUntil || 0) - Date.now()));
+const isInfinite = () => infiniteLeft() > 0;
+const canPay = n => isInfinite() || state.coins >= n;
+function pay(n) {
+  if (!canPay(n)) return false;
+  if (!isInfinite()) state.coins -= n;
+  return true;
+}
 const totalCards = () => CARDS.reduce((s, c) => s + count(c.id), 0);
 // Boosters gratuits en stock : 1 de plus tous les COOLDOWN depuis state.lastFree, max MAX_FREE.
 const freeElapsed = () => {
@@ -55,7 +87,7 @@ function openBooster(kind) {
     if (freeCount() >= MAX_FREE) state.lastFree = Date.now() - (MAX_FREE - 1) * COOLDOWN;
     else state.lastFree += COOLDOWN;
   }
-  if (kind === 'buy') { if (state.coins < BOOSTER_PRICE) return null; state.coins -= BOOSTER_PRICE; }
+  if (kind === 'buy' && !pay(BOOSTER_PRICE)) return null;
   const res = [];
   for (let i = 0; i < PER_BOOSTER; i++) {
     const card = drawRandomCard();
@@ -64,6 +96,11 @@ function openBooster(kind) {
     res.push({ card, isNew: before === 0 });
   }
   state.opened++;
+  if (hasGadget('reroll')) {
+    // cartouches entamées au booster d'avant : celles qui restent sont perdues (la recharge a déjà commencé)
+    if (state.ammoLock) { state.ammo = 0; state.ammoLock = 0; }
+    if (state.ammo < AMMO_MAX && ++state.reload >= RELOAD_EVERY) { state.reload = 0; state.ammo = AMMO_MAX; } // fusil rechargé
+  }
   save();
   return res;
 }
@@ -114,8 +151,7 @@ function syncMarket() {
 }
 function marketBought(card) { syncMarket(); return state.market.bought.includes(card.id); }
 function buyOffer(o) {
-  if (marketBought(o.card) || state.coins < o.price) return false;
-  state.coins -= o.price;
+  if (marketBought(o.card) || !pay(o.price)) return false;
   state.counts[o.card.id] = count(o.card.id) + 1;
   state.market.bought.push(o.card.id);
   save();
@@ -123,18 +159,34 @@ function buyOffer(o) {
 }
 const fmtLong = ms => { const s = Math.ceil(ms / 1000); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(v => String(v).padStart(2, '0')).join(':'); };
 
-// ----- Codes -----
-/** Utilise un code. Renvoie { error } ou { card, isNew, coins }. */
-function redeemCode(raw) {
-  const code = String(raw || '').trim().toUpperCase();
-  const def = CODES[code];
-  if (!code) return { error: 'Tape un code !' };
-  if (!def) return { error: 'Code faux…' };
-  if (state.usedCodes.includes(code)) return { error: 'Code déjà utilisé !' };
-  state.usedCodes.push(code);
-  const card = def.card ? CARDS.find(c => c.id === def.card) : null, isNew = card ? count(card.id) === 0 : false;
-  if (card) state.counts[card.id] = count(card.id) + 1;
-  if (def.coins) state.coins += def.coins;
+// ----- Gadgets : achetés une seule fois, gardés pour toujours -----
+const hasGadget = id => state.gadgets.includes(id);
+function buyGadget(gd) {
+  if (hasGadget(gd.id) || !pay(gd.price)) return false;
+  state.gadgets.push(gd.id);
+  if (gd.id === 'reroll') { state.ammo = AMMO_MAX; state.reload = 0; } // livré chargé
   save();
-  return { card, isNew, coins: def.coins || 0 };
+  return true;
 }
+/** Chance (0 à 1) qu'un booster contienne au moins 1 fois cette carte */
+function boosterChance(card) {
+  const total = ORDER.reduce((s, k) => s + RAR[k].rate, 0);
+  const pool = CARDS.filter(c => c.r === card.r).length;
+  const one = RAR[card.r].rate / total / pool;
+  return 1 - Math.pow(1 - one, PER_BOOSTER);
+}
+/** Fusil à re-tirage : la carte visée quitte la collection et une autre est tirée à sa place.
+ *  Renvoie { card, isNew } comme openBooster, ou null s'il n'y a plus de cartouche. */
+function rerollCard(card) {
+  if (!hasGadget('reroll') || state.ammo <= 0 || count(card.id) <= 0) return null;
+  // 1er tir : les cartouches ne valent plus que pour ce booster, et la recharge démarre
+  if (!state.ammoLock) { state.ammoLock = state.opened; state.reload = 0; }
+  state.ammo--;
+  state.counts[card.id]--;
+  const nc = drawRandomCard(), before = count(nc.id);
+  state.counts[nc.id] = before + 1;
+  save();
+  return { card: nc, isNew: before === 0 };
+}
+/** Boosters encore à ouvrir avant la prochaine recharge */
+const reloadLeft = () => RELOAD_EVERY - (state.reload || 0);

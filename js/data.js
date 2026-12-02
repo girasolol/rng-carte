@@ -9,7 +9,7 @@ const RAR = {
   EPIQUE:     { label: 'Épique',     c: [180, 92, 255],  rate: 11,  min: 51,  max: 70,  stars: 3, sell: 40,   shop: 400,  shopRate: 16 },
   LEGENDAIRE: { label: 'Légendaire', c: [255, 199, 44],  rate: 4,   min: 71,  max: 90,  stars: 4, sell: 120,  shop: 1200, shopRate: 7 },
   MYTHIQUE:   { label: 'Mythique',   c: [255, 59, 107],  rate: 0.8, min: 91,  max: 100, stars: 5, sell: 400,  shop: 4000, shopRate: 2 },
-  DIVIN:      { label: 'Divin',      c: [255, 236, 160], rate: 0.2, min: 101, max: 150, stars: 6, sell: 2000, shop: 0,    shopRate: 0, hideRate: true },
+  DIVIN:      { label: 'Divin',      c: [255, 236, 160], rate: 0,   min: 101, max: 150, stars: 6, sell: 2000, shop: 0,    shopRate: 0, hideRate: true },
 };
 const ORDER = Object.keys(RAR);
 const rank = r => ORDER.indexOf(r);
@@ -58,16 +58,48 @@ const CARDS = [
     desc: "Photo d'identité judiciaire : un homme aux cheveux gris, mal rasé, le regard vide devant un mur beige. Ça a mal tourné." },
   { id: 'big_yahu', name: 'Big yahu', r: 'LEGENDAIRE', atk: 87, def: 72, whole: false, fx: .5, fy: .5,
     desc: "Un homme aux cheveux blancs en costume-cravate fixe l'objectif, sourcils froncés, avec en gros le texte « *TEL AVIV IMPRESSED* »." },
+  { id: 'cisco_packet_tracer', name: 'Cisco Packet Tracer', r: 'COMMUN', atk: 12, def: 29, whole: true, fx: .5, fy: .5,
+    desc: "Un routeur 2911, trois switchs 2960 et six PC, tous reliés par des petits triangles verts. Le réseau marche… pour l'instant." },
+  { id: 'pih', name: 'PIH', r: 'COMMUN', atk: 25, def: 18, whole: true, fx: .5, fy: .5,
+    desc: "Un cochon en 3D tout rose, posé sur un fond noir à côté de trois lettres jaunes qui brillent : « PIH ». Personne ne sait ce que ça veut dire." },
+  { id: 'john_pork', name: 'John Pork', r: 'RARE', atk: 46, def: 33, whole: false, fx: .5, fy: .15,
+    desc: "Une tête de cochon sur un corps humain : casquette noire, doudoune sans manches orange et pantalon cargo. Il t'appelle. Ne décroche pas." },
+  { id: 'larp', name: 'Larping Legends', r: 'RARE', atk: 49, def: 42, whole: false, fx: .5, fy: .4,
+    desc: "Un guerrier encapuchonné aux yeux qui brillent, deux épées électriques violette et bleue dans les mains. Il est sûrement en train de larper." },
+  { id: 'mr_beast', name: 'MrBeast', r: 'EPIQUE', atk: 57, def: 66, whole: false, fx: .5, fy: .4,
+    desc: "Bras croisés, t-shirt noir à la panthère bleue, devant une foule en survêtements bleus. Le dernier à quitter le cercle gagne 1 million." },
+  { id: 'etchebest', name: 'Etchebest', r: 'EPIQUE', atk: 67, def: 55, whole: true, fx: .5, fy: .5,
+    desc: "Crâne rasé, torse nu et simple serviette blanche dans un escalier d'hôtel : « J'ai pas trouvé de peignoir, j'ai pas trouvé de claquette… »." },
+  { id: 'linus_torvalds', name: 'Linus Torvalds', r: 'LEGENDAIRE', atk: 85, def: 76, whole: true, fx: .5, fy: .5,
+    desc: "Le créateur de Linux, lunettes et costume, fait un magnifique doigt d'honneur à la caméra. Message pour nVIDIA, avec tout son amour." },
+  { id: 'manuel_ferrara', name: 'Manuel Ferrara', r: 'MYTHIQUE', atk: 95, def: 91, whole: false, fx: .5, fy: .35,
+    desc: "Selfie torse nu sur une plage paradisiaque, cheveux mouillés, barbe de trois jours et petit sourire en coin. Il sait très bien ce qu'il fait." },
+  { id: 'exoscale', name: 'Exoscale', r: 'COMMUN', atk: 16, def: 27, whole: true, fx: .5, fy: .5,
+    desc: "Un triangle rouge tout simple, avec trois bandes blanches en diagonale sur le côté gauche. C'est un logo. C'est tout. Mais il héberge tes serveurs." },
+  { id: 'sylvain_durif', name: 'Sylvain Pierre Durif', r: 'EPIQUE', atk: 66, def: 59, whole: false, fx: .5, fy: .45,
+    desc: "Gros plan sur un crâne chauve devant un mur blanc, quelques cheveux rebelles sur le dessus et un immense sourire plein de dents. Il te regarde droit dans l'âme." },
+  { id: 'prosper_fitness', name: 'Prosper Fitness', r: 'LEGENDAIRE', atk: 89, def: 81, whole: false, fx: .5, fy: .25,
+    desc: "Torse nu, barbe taillée au millimètre et abdos sculptés dans le marbre, il marche vers toi en jogging. Photo tellement lumineuse qu'elle brille toute seule." },
+  { id: 'fivem', name: 'On a déjà ça sur FiveM', r: 'RARE', atk: 37, def: 45, whole: false, fx: .5, fy: .4,
+    desc: "Un streamer barbu à lunettes, capuche noire et micro-casque, fixe la caméra l'air pas impressionné. Peu importe ce que tu lui montres : on a déjà ça sur FiveM." },
+  { id: 'tung_sahur', name: 'Tung Tung Tung Sahur', r: 'MYTHIQUE', atk: 98, def: 93, whole: false, fx: .45, fy: .25,
+    desc: "Un morceau de bois avec de grands yeux et un sourire flippant, une batte de baseball à la main, planté dans un village désert la nuit. Si tu entends « tung tung tung »… cours." },
   { id: 'son_goku', name: 'Son Goku', r: 'DIVIN', atk: 150, def: 140, whole: false, fx: .5, fy: .3, noSell: true,
     desc: "Le guerrier le plus puissant de l'univers… au volant d'un vieux tracteur orange tout rouillé, l'air tranquille. Même les dieux font les moissons." },
+  { id: 'andys', name: "Andy'S", r: 'DIVIN', atk: 147, def: 133, whole: false, fx: .5, fy: .45, noSell: true,
+    desc: "Un selfie en contre-plongée, chemise à carreaux et sourire jusqu'aux oreilles, sous un plafond industriel. Cet homme est très, très beau. Les dieux eux-mêmes en sont jaloux." },
+  { id: 'pierre_paillasse', name: 'Pierre Paillasse', r: 'DIVIN', atk: 144, def: 149, whole: false, fx: .5, fy: .4, noSell: true,
+    desc: "Portrait en noir et blanc : longs cheveux blonds, barbe, regard calme et petit sourire en coin. Il marche sûrement sur l'eau le week-end." },
 ];
-// Codes à taper (bouton CODES sur l'accueil). Chaque code ne marche qu'une seule fois par joueur.
-// card = carte offerte, coins = MemeCoins offerts (les deux sont possibles).
-const CODES = {
-  '67': { card: 'son_goku' },
-};
-// Carte de l'easter egg : cliquer dessus dans la collection quand on ne l'a pas ouvre la boîte à codes
-const SECRET_CARD = 'son_goku';
+// Les cartes divines ne tombent pas des boosters : on les débloque avec un code
+// (bouton « CODES » de l'accueil ou « insérer un code » dans la collection). Invisibles tant qu'on ne les a pas.
+// code (en minuscules) -> id de la carte
+const CODES = { '67': 'son_goku', 'neegy': 'andys', 'jésus': 'pierre_paillasse' };
+// Code « Mc Pao » : MemeCoins infinis pendant 5 min, utilisable autant de fois qu'on veut
+// (les espaces et majuscules ne comptent pas : « Mc Pao », « mcpao »… marchent)
+const INFINITE_CODE = 'mcpao';
+const INFINITE_TIME = 5 * 60 * 1000;
+const isSecret = c => c.r === 'DIVIN';
 for (const c of CARDS) {
   const R = RAR[c.r];
   if (c.atk < R.min || c.atk > R.max || c.def < R.min || c.def > R.max) console.warn('Stats hors plage :', c.name);
@@ -84,3 +116,16 @@ const MARKET_SIZE = 3;
 const MARKET_PERIOD = 12 * 60 * 60 * 1000;
 const MARKET_SELLERS = ['xX_Sigma_Xx', 'LeVendeurDuDimanche', 'Mamie_Cartes', 'Kevin_Pro_Trader', 'DarkSasuke67',
   'Jean-Mi_Brocante', 'GigaChad_Shop', 'TontonFlip', 'MemeLord2009', 'Le_Comptoir_Louche'];
+
+// Gadgets : des améliorations qu'on achète UNE fois avec des MemeCoins (page GADGETS).
+// Pour en ajouter un : une ligne ici + ce qu'il fait quand on clique sur UTILISER (js/screens/gadgets.js).
+const GADGETS = [
+  { id: 'autospin', name: 'Auto-Spin', price: 5000,
+    desc: "Choisis une carte : les boosters s'ouvrent tout seuls tant que tu as des MemeCoins, jusqu'à ce qu'elle tombe." },
+  { id: 'reroll', name: 'Fusil à Re-tirage', price: 10000, passive: true,
+    desc: "3 cartouches à utiliser dans UN booster : tire sur une carte retournée, elle est re-tirée au hasard. Dès le 1er tir, recharge en 5 boosters." },
+];
+const GADGET_SLOTS = 3;         // emplacements affichés sur la page (les vides = « bientôt »)
+const AUTOSPIN_DELAY = 0.3;     // secondes entre 2 boosters en auto-spin
+const AMMO_MAX = 3;             // Fusil à re-tirage : cartouches max...
+const RELOAD_EVERY = 5;         // ... rechargées tous les 5 boosters ouverts

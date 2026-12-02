@@ -25,7 +25,9 @@ rng-meme-web/
     │   ├── home.js         Écran d'accueil
     │   ├── opening.js      Ouverture du booster
     │   ├── collection.js   Collection, zoom, vente et aperçu de toutes les cartes
-    │   └── market.js       Market : 3 cartes à acheter, nouvelles offres toutes les 12 h
+    │   ├── market.js       Market : 3 cartes à acheter, nouvelles offres toutes les 12 h
+    │   ├── gadgets.js      Gadgets : améliorations à acheter une fois (bouton UTILISER)
+    │   └── autospin.js     Gadget Auto-Spin : boosters automatiques jusqu'à la carte choisie
     └── main.js             Souris / doigt / clavier + boucle d'animation
 ```
 
@@ -44,7 +46,9 @@ rng-meme-web/
 
 Réglages dans `js/data.js` : `PER_BOOSTER` (cartes par booster), `COOLDOWN` (délai entre 2 boosters gratuits), `MAX_FREE` (boosters gratuits max en stock), `BOOSTER_PRICE` (prix en MemeCoins), et `sell` dans `RAR` (prix de revente).
 
-Codes : la liste `CODES` dans `js/data.js` (chaque code donne une carte et/ou des MemeCoins, une seule fois par joueur). On les tape avec le bouton **CODES** de l'accueil.
+Codes : `CODES` (code -> carte divine, une seule fois par joueur) et `INFINITE_CODE` (MemeCoins infinis pendant `INFINITE_TIME`) dans `js/data.js`. On les tape avec le bouton **CODES** de l'accueil ou **INSÉRER UN CODE** dans la collection.
+
+Gadgets : liste `GADGETS` (nom, prix, description), `GADGET_SLOTS` (emplacements affichés) et `AUTOSPIN_DELAY` en bas de `js/data.js`.
 
 Market : `shop` (prix) et `shopRate` (chance d'apparaître) dans `RAR`, et `MARKET_SIZE` / `MARKET_PERIOD` / `MARKET_SELLERS` en bas de `js/data.js`.
 

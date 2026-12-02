@@ -4,8 +4,8 @@
 class Collection {
   constructor() {
     this.t = 0; this.parts = new Particles();
-    this.cards = [...CARDS].sort((a, b) => rank(a.r) - rank(b.r));
-    this.hover = this.cards.map(() => 0);
+    this.refreshCards();
+    this.code = new Btn('INSÉRER UN CODE', ...BTN.main, () => this.askCode());
     this.scroll = 0; this.target = 0;
     this.zoom = -1; this.zt = 0; this.closing = false; this.zspk = 0; this.confirm = 0;
     this.L = {};
@@ -26,12 +26,17 @@ class Collection {
     this.zoom = -1; this.closing = false; this.zt = 0;
     this.scroll = this.target = 0; this.t = 0; // relance l'apparition des cartes
   }
+  /** Les cartes divines pas encore débloquées n'apparaissent nulle part */
+  refreshCards() {
+    this.cards = visibleCards().sort((a, b) => rank(a.r) - rank(b.r));
+    this.hover = this.cards.map(() => 0);
+  }
   /** Est-ce qu'on peut voir / ouvrir cette carte ? */
   canView(c) { return this.all || count(c.id) > 0; }
   lay() {
     const P = H > W * 1.1, L = this.L;
     L.P = P;
-    L.head = P ? 250 : 178;
+    L.head = P ? 300 : 222;
     L.foot = 92;
     L.gap = P ? 14 : 20;
     L.cw = P ? Math.min(180, (W - 40 - 2 * L.gap) / 3) : 170;
@@ -54,6 +59,10 @@ class Collection {
     this.sellAll.visible = !this.all;
     if (P) this.sellAll.set(24, 178, W - 48, 54);
     else this.sellAll.set(W - 400, 98, 380, 54);
+    // bouton « insérer un code », juste sous le bouton de vente
+    this.code.visible = !this.all;
+    if (P) this.code.set(24, 242, W - 48, 46);
+    else this.code.set(W - 400, 164, 380, 46);
     const v = duplicatesValue();
     this.sellAll.price = v; this.sellAll.enabled = v > 0;
     this.sellAll.text = v > 0 ? 'VENDRE LES DOUBLONS' : 'AUCUN DOUBLON';
@@ -111,6 +120,7 @@ class Collection {
         if (over && this.canView(c)) game.cursor = true;
       });
     }
+    if (this.zoom < 0) this.code.update(dt);
     this.back.update(dt); this.sellAll.update(dt); this.tab.update(dt);
     this.parts.update(dt);
   }
@@ -150,6 +160,7 @@ class Collection {
       return;
     }
     if (this.back.click(x, y) || this.tab.click(x, y) || this.sellAll.click(x, y)) return;
+    if (this.code.click(x, y)) return;
     if (!this.inGrid(y)) return;
     this.cards.forEach((c, i) => {
       const p = this.cardPos(i), L = this.L;
@@ -158,23 +169,21 @@ class Collection {
           this.zoom = i; this.zt = 0; this.closing = false; this.confirm = 0;
           this.sellOne.appear = 0; this.close.appear = 0;
           this.parts.burst(x, y, partCol(c.r), 30, 80, 300, 'glow');
-        } else if (c.id === SECRET_CARD) this.askSecret(c, x, y);
-        else game.toast('Pas encore trouvée !', STEEL_L);
+        } else game.toast('Pas encore trouvée !', STEEL_L);
       }
     });
   }
-  /** Easter egg : on clique sur la carte divine verrouillée et la boîte à codes s'ouvre. */
-  askSecret(c, x, y) {
-    CodeBox.show('Pas encore trouvée… Un code, peut-être ?', code => {
-      const res = redeemCode(code);
-      if (res.error) return res.error;
-      this.parts.burst(x, y, THEME.goldLight, 120, 160, 700, 'star');
-      if (res.card) {
-        this.parts.burst(x, y, partCol(res.card.r), 80, 120, 500, 'glow');
-        game.toast('✨ ' + res.card.name + ' débloqué ! ✨', GOLD_L);
-      }
-      if (res.coins) { game.flyCoins(x, y, res.coins); game.toast('+' + fmtNum(res.coins) + ' MemeCoins', '#FFE58A'); }
-      return null;
+  /** Code secret -> carte divine débloquée (chaque code ne marche qu'une fois) */
+  askCode() {
+    promptCode('Entre un code pour débloquer une carte secrète.', c => {
+      this.refreshCards();
+      this.t = 0; // relance l'apparition des cartes
+      this.parts.burst(W / 2, H / 2, THEME.goldLight, 120, 160, 700, 'star');
+      this.parts.burst(W / 2, H / 2, partCol(c.r), 80, 120, 500, 'glow');
+      game.toast('✨ ' + c.name + ' débloqué ! ✨', GOLD_L);
+    }, () => {
+      this.parts.burst(W / 2, H / 2, THEME.goldLight, 120, 160, 700, 'star');
+      this.parts.burst(W / 2, H / 2, null, 80, 120, 500, 'glow'); // arc-en-ciel
     });
   }
   drag(dy) { if (this.zoom < 0) { this.target = clamp(this.target - dy, 0, this.L.maxScroll); this.scroll = this.target; } }
@@ -200,11 +209,12 @@ class Collection {
     otext(g, this.all ? 'TOUTES LES CARTES' : 'MA COLLECTION', 24, P ? 100 : 76, tg, INKS, 7, 'left');
     const owned = uniqueOwned();
     g.font = font(600, 16); g.fillStyle = 'rgba(255,255,255,.75)'; g.textAlign = 'left'; g.textBaseline = 'middle';
-    g.fillText(this.all ? `${CARDS.length} mèmes dans le jeu  •  tu en as ${owned}  •  aperçu`
-      : `${owned} / ${CARDS.length} mèmes  •  ${totalCards()} cartes  •  ${state.opened} boosters`, 26, P ? 138 : 112);
+    const nb = this.cards.length;
+    g.fillText(this.all ? `${nb} mèmes dans le jeu  •  tu en as ${owned}  •  aperçu`
+      : `${owned} / ${nb} mèmes  •  ${totalCards()} cartes  •  ${state.opened} boosters`, 26, P ? 138 : 112);
     const bw = P ? W - 48 : Math.min(560, W - 460), by = P ? 156 : 132;
     rr(g, 24, by, bw, 10, 5); g.fillStyle = 'rgba(255,255,255,.12)'; g.fill();
-    const prog = owned / CARDS.length * eoc(clamp(t / .8));
+    const prog = owned / nb * eoc(clamp(t / .8));
     if (prog > .01) {
       rr(g, 24, by, bw * prog, 10, 5);
       const pg = g.createLinearGradient(24, 0, 24 + bw, 0);
@@ -213,6 +223,7 @@ class Collection {
     }
     coinChip(g, W - 16, 16, true);
     this.sellAll.draw(g, t);
+    this.code.draw(g, t);
     // Bas
     const fg = g.createLinearGradient(0, H - L.foot - 20, 0, H);
     fg.addColorStop(0, 'rgba(15,17,20,0)'); fg.addColorStop(.4, 'rgba(15,17,20,.85)'); fg.addColorStop(1, 'rgba(15,17,20,.95)');
