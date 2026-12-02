@@ -41,4 +41,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // Pour tester depuis la console du navigateur (F12)
-window.__rng = { game, state, Home, Collection, Opening, openBooster };
+window.__rng = { game, state, Home, Collection, Opening, Gadgets, AutoSpin, openBooster };

@@ -25,7 +25,9 @@ rng-meme-web/
     │   ├── home.js         Écran d'accueil
     │   ├── opening.js      Ouverture du booster
     │   ├── collection.js   Collection, zoom, vente et aperçu de toutes les cartes
-    │   └── market.js       Market : 3 cartes à acheter, nouvelles offres toutes les 12 h
+    │   ├── market.js       Market : 3 cartes à acheter, nouvelles offres toutes les 12 h
+    │   ├── gadgets.js      Gadgets : améliorations à acheter une fois (bouton UTILISER)
+    │   └── autospin.js     Gadget Auto-Spin : boosters automatiques jusqu'à la carte choisie
     └── main.js             Souris / doigt / clavier + boucle d'animation
 ```
 
@@ -43,6 +45,8 @@ rng-meme-web/
 3. ATK et DEF doivent être dans la plage de la rareté (voir `RAR` en haut du fichier).
 
 Réglages dans `js/data.js` : `PER_BOOSTER` (cartes par booster), `COOLDOWN` (délai entre 2 boosters gratuits), `MAX_FREE` (boosters gratuits max en stock), `BOOSTER_PRICE` (prix en MemeCoins), et `sell` dans `RAR` (prix de revente).
+
+Gadgets : liste `GADGETS` (nom, prix, description), `GADGET_SLOTS` (emplacements affichés) et `AUTOSPIN_DELAY` en bas de `js/data.js`.
 
 Market : `shop` (prix) et `shopRate` (chance d'apparaître) dans `RAR`, et `MARKET_SIZE` / `MARKET_PERIOD` / `MARKET_SELLERS` en bas de `js/data.js`.
 

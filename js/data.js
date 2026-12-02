@@ -88,3 +88,12 @@ const MARKET_SIZE = 3;
 const MARKET_PERIOD = 12 * 60 * 60 * 1000;
 const MARKET_SELLERS = ['xX_Sigma_Xx', 'LeVendeurDuDimanche', 'Mamie_Cartes', 'Kevin_Pro_Trader', 'DarkSasuke67',
   'Jean-Mi_Brocante', 'GigaChad_Shop', 'TontonFlip', 'MemeLord2009', 'Le_Comptoir_Louche'];
+
+// Gadgets : des améliorations qu'on achète UNE fois avec des MemeCoins (page GADGETS).
+// Pour en ajouter un : une ligne ici + ce qu'il fait quand on clique sur UTILISER (js/screens/gadgets.js).
+const GADGETS = [
+  { id: 'autospin', name: 'Auto-Spin', price: 2500,
+    desc: "Choisis une carte : les boosters s'ouvrent tout seuls tant que tu as des MemeCoins, jusqu'à ce qu'elle tombe." },
+];
+const GADGET_SLOTS = 3;         // emplacements affichés sur la page (les vides = « bientôt »)
+const AUTOSPIN_DELAY = 0.3;     // secondes entre 2 boosters en auto-spin

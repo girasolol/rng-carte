@@ -2,12 +2,13 @@
 // La sauvegarde (dans le navigateur) et la logique : tirage RNG, boosters, vente.
 
 const state = (() => {
-  const empty = { counts: {}, coins: 0, lastFree: 0, opened: 0, codesUsed: [] };
+  const empty = { counts: {}, coins: 0, lastFree: 0, opened: 0, codesUsed: [], gadgets: [] };
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (raw) {
       const s = Object.assign(empty, JSON.parse(raw));
       if (!Array.isArray(s.codesUsed)) s.codesUsed = [];
+      if (!Array.isArray(s.gadgets)) s.gadgets = [];
       if (s.secretClaimed && !s.codesUsed.includes('67')) s.codesUsed.push('67'); // ancienne sauvegarde
       delete s.secretClaimed;
       return s;
@@ -135,3 +136,20 @@ function buyOffer(o) {
   return true;
 }
 const fmtLong = ms => { const s = Math.ceil(ms / 1000); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(v => String(v).padStart(2, '0')).join(':'); };
+
+// ----- Gadgets : achetés une seule fois, gardés pour toujours -----
+const hasGadget = id => state.gadgets.includes(id);
+function buyGadget(gd) {
+  if (hasGadget(gd.id) || state.coins < gd.price) return false;
+  state.coins -= gd.price;
+  state.gadgets.push(gd.id);
+  save();
+  return true;
+}
+/** Chance (0 à 1) qu'un booster contienne au moins 1 fois cette carte */
+function boosterChance(card) {
+  const total = ORDER.reduce((s, k) => s + RAR[k].rate, 0);
+  const pool = CARDS.filter(c => c.r === card.r).length;
+  const one = RAR[card.r].rate / total / pool;
+  return 1 - Math.pow(1 - one, PER_BOOSTER);
+}

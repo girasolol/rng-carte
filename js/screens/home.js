@@ -9,6 +9,8 @@ class Home {
       { onDisabled: () => game.toast('Pas assez de MemeCoins ! Vends des doublons.', GOLD_L) });
     this.coll = new Btn('COLLECTION', ...BTN.alt, () => game.go(new Collection()));
     this.market = new Btn('MARKET', ...BTN.alt, () => game.go(new Market()));
+    this.gadgets = new Btn('GADGETS', ...BTN.alt, () => game.go(new Gadgets()));
+    this.btns = [this.main, this.coll, this.market, this.gadgets];
   }
   lay() {
     const P = H > W * 1.1, L = this.L;
@@ -22,12 +24,15 @@ class Home {
     if (P) {
       const bw = Math.min(460, W - 60);
       this.main.set(W / 2 - bw / 2, H - 264, bw, 64);
-      this.coll.set(W / 2 - bw / 2, H - 182, bw, 56);
-      this.market.set(W / 2 - bw / 2, H - 100, bw, 56);
+      const hw = (bw - 14) / 2;
+      this.coll.set(W / 2 - bw / 2, H - 182, hw, 56);
+      this.market.set(W / 2 - bw / 2 + hw + 14, H - 182, hw, 56);
+      this.gadgets.set(W / 2 - bw / 2, H - 100, bw, 56);
     } else {
-      this.main.set(W / 2 - 400, H - 96, 300, 60);
-      this.coll.set(W / 2 - 80, H - 96, 230, 60);
-      this.market.set(W / 2 + 170, H - 96, 230, 60);
+      const gap = 18, total = Math.min(1000, W - 40), mw = total * .31, ow = (total - mw - 3 * gap) / 3;
+      let x = W / 2 - total / 2;
+      this.main.set(x, H - 96, mw, 60); x += mw + gap;
+      for (const b of [this.coll, this.market, this.gadgets]) { b.set(x, H - 96, ow, 60); x += ow + gap; }
     }
     const r = freeReady();
     this.main.text = r ? `OUVRIR (GRATUIT x${freeCount()})` : 'ACHETER';
@@ -62,7 +67,7 @@ class Home {
           Math.random() < .5 ? THEME.steelLight : THEME.goldLight, 'star');
       }
     }
-    for (const b of [this.main, this.coll, this.market]) b.update(dt);
+    for (const b of this.btns) b.update(dt);
     this.parts.update(dt);
     this.flash = Math.max(0, this.flash - dt * 1.5);
   }
@@ -147,11 +152,11 @@ class Home {
         radialGlow(g, bx + bw * prog, by + 5, 18, a => `rgba(244,216,150,${a})`, .7);
       }
     }
-    for (const b of [this.main, this.coll, this.market]) b.draw(g, t);
+    for (const b of this.btns) b.draw(g, t);
     if (this.flash > 0) { g.fillStyle = `rgba(255,255,255,${this.flash * .45})`; g.fillRect(0, 0, W, H); }
   }
   click(x, y) {
-    if (this.main.click(x, y) || this.coll.click(x, y) || this.market.click(x, y)) return;
+    if (this.btns.some(b => b.click(x, y))) return;
     if (this.overPack(x, y)) {
       if (freeReady()) this.open('free');
       else game.toast('Booster gratuit dans ' + fmtTime(msLeft()), STEEL_L);
@@ -161,5 +166,6 @@ class Home {
     if (k === ' ' || k === 'Enter') this.open();
     else if (k === 'c' || k === 'C') game.go(new Collection());
     else if (k === 'm' || k === 'M') game.go(new Market());
+    else if (k === 'g' || k === 'G') game.go(new Gadgets());
   }
 }
