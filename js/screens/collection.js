@@ -5,7 +5,7 @@ class Collection {
   constructor() {
     this.t = 0; this.parts = new Particles();
     this.refreshCards();
-    this.codeHover = 0; // petit lien discret « insérer un code »
+    this.code = new Btn('INSÉRER UN CODE', ...BTN.main, () => this.askCode());
     this.scroll = 0; this.target = 0;
     this.zoom = -1; this.zt = 0; this.closing = false; this.zspk = 0; this.confirm = 0;
     this.L = {};
@@ -36,7 +36,7 @@ class Collection {
   lay() {
     const P = H > W * 1.1, L = this.L;
     L.P = P;
-    L.head = P ? 250 : 178;
+    L.head = P ? 300 : 222;
     L.foot = 92;
     L.gap = P ? 14 : 20;
     L.cw = P ? Math.min(180, (W - 40 - 2 * L.gap) / 3) : 170;
@@ -59,8 +59,10 @@ class Collection {
     this.sellAll.visible = !this.all;
     if (P) this.sellAll.set(24, 178, W - 48, 54);
     else this.sellAll.set(W - 400, 98, 380, 54);
-    // lien « insérer un code » : petit texte à droite, juste sous le bouton de vente
-    L.codeX = W - 24; L.codeY = P ? 242 : 168; L.codeW = 130; L.codeH = 22;
+    // bouton « insérer un code », juste sous le bouton de vente
+    this.code.visible = !this.all;
+    if (P) this.code.set(24, 242, W - 48, 46);
+    else this.code.set(W - 400, 164, 380, 46);
     const v = duplicatesValue();
     this.sellAll.price = v; this.sellAll.enabled = v > 0;
     this.sellAll.text = v > 0 ? 'VENDRE LES DOUBLONS' : 'AUCUN DOUBLON';
@@ -117,10 +119,8 @@ class Collection {
         this.hover[i] = approach(this.hover[i], over ? 1 : 0, 12, dt);
         if (over && this.canView(c)) game.cursor = true;
       });
-      const oc = this.overCode(ptr.x, ptr.y);
-      this.codeHover = approach(this.codeHover, oc ? 1 : 0, 12, dt);
-      if (oc) game.cursor = true;
     }
+    if (this.zoom < 0) this.code.update(dt);
     this.back.update(dt); this.sellAll.update(dt); this.tab.update(dt);
     this.parts.update(dt);
   }
@@ -160,7 +160,7 @@ class Collection {
       return;
     }
     if (this.back.click(x, y) || this.tab.click(x, y) || this.sellAll.click(x, y)) return;
-    if (this.overCode(x, y)) { this.askCode(); return; }
+    if (this.code.click(x, y)) return;
     if (!this.inGrid(y)) return;
     this.cards.forEach((c, i) => {
       const p = this.cardPos(i), L = this.L;
@@ -172,11 +172,6 @@ class Collection {
         } else game.toast('Pas encore trouvée !', STEEL_L);
       }
     });
-  }
-  /** Le lien « insérer un code » (seulement dans « ma collection ») */
-  overCode(x, y) {
-    const L = this.L;
-    return !this.all && this.zoom < 0 && x >= L.codeX - L.codeW && x <= L.codeX && Math.abs(y - L.codeY) <= L.codeH / 2;
   }
   /** Code secret -> carte divine débloquée (chaque code ne marche qu'une fois) */
   askCode() {
@@ -231,16 +226,7 @@ class Collection {
     }
     coinChip(g, W - 16, 16, true);
     this.sellAll.draw(g, t);
-    if (!this.all) { // lien discret
-      const h = this.codeHover;
-      g.font = font(600, 13); g.textAlign = 'right'; g.textBaseline = 'middle';
-      g.fillStyle = `rgba(255,255,255,${.28 + .4 * h})`;
-      g.fillText('insérer un code', L.codeX, L.codeY);
-      if (h > .05) {
-        const tw = g.measureText('insérer un code').width;
-        g.fillRect(L.codeX - tw, L.codeY + 9, tw, 1);
-      }
-    }
+    this.code.draw(g, t);
     // Bas
     const fg = g.createLinearGradient(0, H - L.foot - 20, 0, H);
     fg.addColorStop(0, 'rgba(15,17,20,0)'); fg.addColorStop(.4, 'rgba(15,17,20,.85)'); fg.addColorStop(1, 'rgba(15,17,20,.95)');
