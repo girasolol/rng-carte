@@ -15,7 +15,8 @@ class AutoSpin {
     this.stop = new Btn('STOP', [200, 70, 80], [110, 30, 40], () => this.finish('stop'));
     this.again = new Btn('NOUVELLE CIBLE', ...BTN.main, () => { this.phase = 'pick'; this.t = 0; });
   }
-  leave() { this.phase = 'left'; game.go(new Gadgets()); }
+  // finish ne fait rien si ça ne tourne pas : on garde une phase qui sait se dessiner pendant le fondu
+  leave() { this.finish('stop'); game.go(new Gadgets()); }
   start(card) {
     Object.assign(this, { goal: card, phase: 'run', result: null, acc: AUTOSPIN_DELAY, boosters: 0, spent: 0,
       found: 0, newOnes: 0, last: [], lastT: 0, endT: 0 });

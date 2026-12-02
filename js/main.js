@@ -33,10 +33,15 @@ let last = performance.now();
 function frame(now) {
   const dt = (now - last) / 1000;
   last = now;
-  game.update(dt);
-  ctx.setTransform(SC * DPR, 0, 0, SC * DPR, 0, 0);
-  game.draw(ctx);
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); // demandé en premier : un bug dans une image ne fige plus tout le jeu
+  try {
+    game.update(dt);
+    ctx.setTransform(SC * DPR, 0, 0, SC * DPR, 0, 0);
+    game.draw(ctx);
+  } catch (e) {
+    if (!frame.err) console.error(e); // affiché une seule fois dans la console (F12)
+    frame.err = true;
+  }
 }
 requestAnimationFrame(frame);
 
