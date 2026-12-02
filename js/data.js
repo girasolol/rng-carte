@@ -62,15 +62,23 @@ const CARDS = [
     desc: "Le créateur de Linux, lunettes et costume, fait un magnifique doigt d'honneur à la caméra. Message pour nVIDIA, avec tout son amour." },
   { id: 'manuel_ferrara', name: 'Manuel Ferrara', r: 'MYTHIQUE', atk: 95, def: 91, whole: false, fx: .5, fy: .35,
     desc: "Selfie torse nu sur une plage paradisiaque, cheveux mouillés, barbe de trois jours et petit sourire en coin. Il sait très bien ce qu'il fait." },
+  { id: 'exoscale', name: 'Exoscale', r: 'COMMUN', atk: 16, def: 27, whole: true, fx: .5, fy: .5,
+    desc: "Un triangle rouge tout simple, avec trois bandes blanches en diagonale sur le côté gauche. C'est un logo. C'est tout. Mais il héberge tes serveurs." },
+  { id: 'sylvain_durif', name: 'Sylvain Pierre Durif', r: 'EPIQUE', atk: 66, def: 59, whole: false, fx: .5, fy: .45,
+    desc: "Gros plan sur un crâne chauve devant un mur blanc, quelques cheveux rebelles sur le dessus et un immense sourire plein de dents. Il te regarde droit dans l'âme." },
+  { id: 'prosper_fitness', name: 'Prosper Fitness', r: 'LEGENDAIRE', atk: 89, def: 81, whole: false, fx: .5, fy: .25,
+    desc: "Torse nu, barbe taillée au millimètre et abdos sculptés dans le marbre, il marche vers toi en jogging. Photo tellement lumineuse qu'elle brille toute seule." },
   { id: 'son_goku', name: 'Son Goku', r: 'DIVIN', atk: 150, def: 140, whole: false, fx: .5, fy: .3, noSell: true,
     desc: "Le guerrier le plus puissant de l'univers… au volant d'un vieux tracteur orange tout rouillé, l'air tranquille. Même les dieux font les moissons." },
   { id: 'andys', name: "Andy'S", r: 'DIVIN', atk: 147, def: 133, whole: false, fx: .5, fy: .45, noSell: true,
     desc: "Un selfie en contre-plongée, chemise à carreaux et sourire jusqu'aux oreilles, sous un plafond industriel. Cet homme est très, très beau. Les dieux eux-mêmes en sont jaloux." },
+  { id: 'pierre_paillasse', name: 'Pierre Paillasse', r: 'DIVIN', atk: 144, def: 149, whole: false, fx: .5, fy: .4, noSell: true,
+    desc: "Portrait en noir et blanc : longs cheveux blonds, barbe, regard calme et petit sourire en coin. Il marche sûrement sur l'eau le week-end." },
 ];
 // Les cartes divines ne tombent pas des boosters : on les débloque avec un code
 // (bouton « insérer un code » dans la collection). Invisibles tant qu'on ne les a pas.
 // code (en minuscules) -> id de la carte
-const CODES = { '67': 'son_goku', 'neegy': 'andys' };
+const CODES = { '67': 'son_goku', 'neegy': 'andys', 'jesus': 'pierre_paillasse' };
 // Code « Mc Pao » : MemeCoins infinis pendant 5 min, utilisable autant de fois qu'on veut
 // (les espaces et majuscules ne comptent pas : « Mc Pao », « mcpao »… marchent)
 const INFINITE_CODE = 'mcpao';
