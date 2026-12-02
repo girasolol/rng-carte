@@ -143,7 +143,7 @@ class Btn {
 }
 
 function coinChip(g, x, y, alignRight = false) {
-  const inf = isInfinite(); // code « Big Yahu » : ∞ + temps restant
+  const inf = isInfinite(); // code « Mc Pao » : ∞ + temps restant
   const txt = inf ? '∞' : fmtNum(game.coinsShown), timer = inf ? fmtTime(infiniteLeft()) : '';
   g.font = font(800, 16);
   const tw = inf ? g.measureText(timer).width + 12 : 0;

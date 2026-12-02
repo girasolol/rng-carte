@@ -39,7 +39,7 @@ function redeemCode(raw) {
   save();
   return { card };
 }
-// MemeCoins infinis (code « Big Yahu ») : on peut tout payer et rien n'est retiré
+// MemeCoins infinis (code « Mc Pao ») : on peut tout payer et rien n'est retiré
 const infiniteLeft = () => Math.max(0, Math.min(INFINITE_TIME, (state.infiniteUntil || 0) - Date.now()));
 const isInfinite = () => infiniteLeft() > 0;
 const canPay = n => isInfinite() || state.coins >= n;

@@ -21,7 +21,7 @@ const game = {
       const d = state.coins - this.coinsShown;
       this.coinsShown = Math.abs(d) < .5 ? state.coins : this.coinsShown + d * Math.min(1, dt * 8);
     }
-    const inf = isInfinite(); // fin du code « Big Yahu »
+    const inf = isInfinite(); // fin du code « Mc Pao »
     if (this.wasInf && !inf) this.toast('Fin des MemeCoins infinis…', GOLD_TXT);
     this.wasInf = inf;
     this.coinPop = Math.max(0, this.coinPop - dt * 3);
