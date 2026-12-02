@@ -439,18 +439,15 @@ class Boss {
       g.font = font(800, 18); g.fillStyle = GOLD_TXT; g.fillText('Touche une case pour choisir tes cartes', L.sx, y);
       return;
     }
-    const c = this.chance, pct = Math.round(c * 100);
-    const col = c >= .6 ? '#5BE38F' : c >= .25 ? '#E8B865' : '#FF6A6A';
-    g.font = font(800, 18); g.fillStyle = '#fff';
-    g.fillText('Chance de victoire estimée : ', L.sx - 24, y);
-    const tw = g.measureText('Chance de victoire estimée : ').width;
-    g.fillStyle = col; g.textAlign = 'left'; g.fillText(pct + ' %', L.sx - 24 + tw / 2, y);
-    const bw = Math.min(340, W - 60);
-    hpBar(g, L.sx - bw / 2, y + 18, bw, 10, c, col, col);
-    if (c < .25) {
-      g.textAlign = 'center'; g.font = font(600, 14); g.fillStyle = `rgba(255,106,106,${.7 + .3 * Math.sin(t * 3)})`;
-      g.fillText(this.boss.r === 'MYTHIQUE' ? 'Il te faut au moins 2 Mythiques et 1 Légendaire…' : 'Il te faut au moins 2 Légendaires et 1 Épique…', L.sx, y + 46);
-    }
+    // Estimation volontairement floue : pas de pourcentage ni d'équipe conseillée, c'est au joueur de tester
+    const c = this.chance;
+    const [label, col] = c < .1 ? ['Quasi nulles', '#FF6A6A'] : c < .3 ? ['Faibles', '#FF9A6A']
+      : c < .55 ? ['Correctes', '#E8B865'] : c < .8 ? ['Bonnes', '#9BE36A'] : ['Excellentes', '#5BE38F'];
+    const txt = 'Tes chances : ';
+    g.font = font(800, 18);
+    const tw = g.measureText(txt).width, lw = g.measureText(label).width, x0 = L.sx - (tw + lw) / 2;
+    g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText(txt, x0, y);
+    g.fillStyle = col; g.fillText(label, x0 + tw, y);
   }
   drawPicker(g) {
     const L = this.L, t = this.t, list = this.eligible();
