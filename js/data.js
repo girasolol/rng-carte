@@ -71,6 +71,10 @@ const CARDS = [
 // (bouton « insérer un code » dans la collection). Invisibles tant qu'on ne les a pas.
 // code (en minuscules) -> id de la carte
 const CODES = { '67': 'son_goku', 'neegy': 'andys' };
+// Code « Big Yahu » : MemeCoins infinis pendant 5 min, utilisable autant de fois qu'on veut
+// (les espaces et majuscules ne comptent pas : « Big Yahu », « bigyahu »… marchent)
+const INFINITE_CODE = 'bigyahu';
+const INFINITE_TIME = 5 * 60 * 1000;
 const isSecret = c => c.r === 'DIVIN';
 for (const c of CARDS) {
   const R = RAR[c.r];

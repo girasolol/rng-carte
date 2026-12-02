@@ -29,7 +29,7 @@ class Market {
       o.x = W / 2 + (i - (n - 1) / 2) * (L.cw + L.gap);
       const bought = marketBought(o.card);
       o.btn.set(o.x - L.cw / 2, L.top + L.ch + 44, L.cw, P ? 50 : 54);
-      o.btn.enabled = !bought && state.coins >= o.price;
+      o.btn.enabled = !bought && canPay(o.price);
       o.btn.text = bought ? 'ACHETÉE' : 'ACHETER';
       o.btn.price = bought ? 0 : o.price;
     });

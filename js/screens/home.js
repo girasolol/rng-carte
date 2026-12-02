@@ -37,7 +37,7 @@ class Home {
     const r = freeReady();
     this.main.text = r ? `OUVRIR (GRATUIT x${freeCount()})` : 'ACHETER';
     this.main.price = r ? 0 : BOOSTER_PRICE;
-    this.main.enabled = r || state.coins >= BOOSTER_PRICE;
+    this.main.enabled = r || canPay(BOOSTER_PRICE);
   }
   open(kind) {
     kind = kind || (freeReady() ? 'free' : 'buy');

@@ -181,6 +181,12 @@ class Collection {
       const res = redeemCode(code);
       if (res.err === 'faux') { game.toast('Code faux…', GOLD_TXT); return; }
       if (res.err === 'utilise') { game.toast('Code déjà utilisé !', GOLD_TXT); return; }
+      if (res.infinite) {
+        this.parts.burst(W / 2, H / 2, THEME.goldLight, 120, 160, 700, 'star');
+        this.parts.burst(W / 2, H / 2, null, 80, 120, 500, 'glow'); // arc-en-ciel
+        game.toast('∞ MemeCoins infinis pendant 5 min ! ∞', GOLD_L);
+        return;
+      }
       const c = res.card;
       this.refreshCards();
       this.t = 0; // relance l'apparition des cartes

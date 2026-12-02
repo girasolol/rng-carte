@@ -143,18 +143,27 @@ class Btn {
 }
 
 function coinChip(g, x, y, alignRight = false) {
-  g.font = font(800, 22);
-  const txt = fmtNum(game.coinsShown);
-  const w = g.measureText(txt).width + 70, h = 48;
+  const inf = isInfinite(); // code « Big Yahu » : ∞ + temps restant
+  const txt = inf ? '∞' : fmtNum(game.coinsShown), timer = inf ? fmtTime(infiniteLeft()) : '';
+  g.font = font(800, 16);
+  const tw = inf ? g.measureText(timer).width + 12 : 0;
+  g.font = font(800, inf ? 30 : 22);
+  const w = g.measureText(txt).width + 70 + tw, h = 48;
   if (alignRight) x -= w;
   const sc = 1 + .18 * game.coinPop;
   g.save();
   g.translate(x + w / 2, y + h / 2); g.scale(sc, sc); g.translate(-x - w / 2, -y - h / 2);
+  if (inf) glowRR(g, x, y, w, h, h / 2, a => hsl(game.t * .3, 85, 62, a), .7, 12);
   rr(g, x, y, w, h, h / 2); g.fillStyle = PANEL; g.fill();
-  g.lineWidth = 2; g.strokeStyle = `rgba(255,199,44,${.5 + .5 * game.coinPop})`; g.stroke();
+  g.lineWidth = 2; g.strokeStyle = inf ? hsl(game.t * .3, 85, 65) : `rgba(255,199,44,${.5 + .5 * game.coinPop})`; g.stroke();
   coin(g, x + 25, y + h / 2, 15);
-  g.font = font(800, 22); g.fillStyle = '#FFE58A'; g.textAlign = 'left'; g.textBaseline = 'middle';
-  g.fillText(txt, x + 47, y + h / 2 + 2);
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.font = font(800, inf ? 30 : 22); g.fillStyle = '#FFE58A';
+  g.fillText(txt, x + 47, y + h / 2 + (inf ? 1 : 2));
+  if (inf) {
+    g.font = font(800, 16); g.fillStyle = 'rgba(255,255,255,.7)';
+    g.fillText(timer, x + w - tw - 14, y + h / 2 + 2);
+  }
   g.restore();
   game.coinTarget = { x: x + 25, y: y + h / 2 };
 }

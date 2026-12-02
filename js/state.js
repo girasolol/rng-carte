@@ -23,9 +23,14 @@ const count = id => state.counts[id] || 0;
 const uniqueOwned = () => CARDS.filter(c => count(c.id) > 0).length;
 /** Les cartes qu'on a le droit de voir : les divines seulement une fois débloquées */
 const visibleCards = () => CARDS.filter(c => !isSecret(c) || count(c.id) > 0);
-/** Résultat : { card } si ok, sinon { err: 'faux' | 'utilise' } */
+/** Résultat : { card } ou { infinite: true } si ok, sinon { err: 'faux' | 'utilise' } */
 function redeemCode(raw) {
   const code = String(raw).trim().toLowerCase(), id = CODES[code];
+  if (code.replace(/\s+/g, '') === INFINITE_CODE) { // réutilisable : relance juste les 5 min
+    state.infiniteUntil = Date.now() + INFINITE_TIME;
+    save();
+    return { infinite: true };
+  }
   const card = id && CARDS.find(c => c.id === id);
   if (!card) return { err: 'faux' };
   if (state.codesUsed.includes(code)) return { err: 'utilise' };
@@ -33,6 +38,15 @@ function redeemCode(raw) {
   state.counts[id] = count(id) + 1;
   save();
   return { card };
+}
+// MemeCoins infinis (code « Big Yahu ») : on peut tout payer et rien n'est retiré
+const infiniteLeft = () => Math.max(0, Math.min(INFINITE_TIME, (state.infiniteUntil || 0) - Date.now()));
+const isInfinite = () => infiniteLeft() > 0;
+const canPay = n => isInfinite() || state.coins >= n;
+function pay(n) {
+  if (!canPay(n)) return false;
+  if (!isInfinite()) state.coins -= n;
+  return true;
 }
 const totalCards = () => CARDS.reduce((s, c) => s + count(c.id), 0);
 // Boosters gratuits en stock : 1 de plus tous les COOLDOWN depuis state.lastFree, max MAX_FREE.
@@ -69,7 +83,7 @@ function openBooster(kind) {
     if (freeCount() >= MAX_FREE) state.lastFree = Date.now() - (MAX_FREE - 1) * COOLDOWN;
     else state.lastFree += COOLDOWN;
   }
-  if (kind === 'buy') { if (state.coins < BOOSTER_PRICE) return null; state.coins -= BOOSTER_PRICE; }
+  if (kind === 'buy' && !pay(BOOSTER_PRICE)) return null;
   const res = [];
   for (let i = 0; i < PER_BOOSTER; i++) {
     const card = drawRandomCard();
@@ -128,8 +142,7 @@ function syncMarket() {
 }
 function marketBought(card) { syncMarket(); return state.market.bought.includes(card.id); }
 function buyOffer(o) {
-  if (marketBought(o.card) || state.coins < o.price) return false;
-  state.coins -= o.price;
+  if (marketBought(o.card) || !pay(o.price)) return false;
   state.counts[o.card.id] = count(o.card.id) + 1;
   state.market.bought.push(o.card.id);
   save();
@@ -140,8 +153,7 @@ const fmtLong = ms => { const s = Math.ceil(ms / 1000); return [Math.floor(s / 3
 // ----- Gadgets : achetés une seule fois, gardés pour toujours -----
 const hasGadget = id => state.gadgets.includes(id);
 function buyGadget(gd) {
-  if (hasGadget(gd.id) || state.coins < gd.price) return false;
-  state.coins -= gd.price;
+  if (hasGadget(gd.id) || !pay(gd.price)) return false;
   state.gadgets.push(gd.id);
   save();
   return true;

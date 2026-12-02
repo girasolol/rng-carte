@@ -28,7 +28,7 @@ class Gadgets {
       it.btn.set(L.px + L.pw - L.bw - 20, y + L.ph / 2 - 26, L.bw, 52);
       it.btn.text = owned ? 'UTILISER' : 'ACHETER';
       it.btn.price = owned ? 0 : it.gd.price;
-      it.btn.enabled = owned || state.coins >= it.gd.price;
+      it.btn.enabled = owned || canPay(it.gd.price);
       [it.btn.c1, it.btn.c2] = owned ? BTN.main : BTN.sell;
     });
     this.back.set(W / 2 - 120, H - 76, 240, 56);

@@ -23,7 +23,8 @@ class AutoSpin {
   }
   /** Ouvre un booster (gratuit si possible). Renvoie false s'il n'y a plus de quoi payer. */
   step() {
-    const kind = freeReady() ? 'free' : state.coins >= BOOSTER_PRICE ? 'buy' : null;
+    // en mode infini on paie (c'est gratuit) pour garder le stock de boosters gratuits
+    const kind = isInfinite() ? 'buy' : freeReady() ? 'free' : canPay(BOOSTER_PRICE) ? 'buy' : null;
     if (!kind) { this.finish('broke'); return false; }
     const res = openBooster(kind);
     if (!res) { this.finish('broke'); return false; }
@@ -114,7 +115,7 @@ class AutoSpin {
     this.cards.forEach((c, i) => {
       const p = this.cardPos(i);
       if (x >= p.x && x <= p.x + L.cw && y >= p.y && y <= p.y + L.ch) {
-        if (state.coins < BOOSTER_PRICE && !freeReady()) { game.toast('Pas assez de MemeCoins !', GOLD_L); return; }
+        if (!canPay(BOOSTER_PRICE) && !freeReady()) { game.toast('Pas assez de MemeCoins !', GOLD_L); return; }
         this.parts.burst(x, y, partCol(c.r), 30, 80, 300, 'glow');
         this.start(c);
       }
