@@ -120,11 +120,11 @@ const MARKET_SELLERS = ['xX_Sigma_Xx', 'LeVendeurDuDimanche', 'Mamie_Cartes', 'K
 // Gadgets : des améliorations qu'on achète UNE fois avec des MemeCoins (page GADGETS).
 // Pour en ajouter un : une ligne ici + ce qu'il fait quand on clique sur UTILISER (js/screens/gadgets.js).
 const GADGETS = [
-  { id: 'autospin', name: 'Auto-Spin', price: 5000,
+  { id: 'autospin', name: 'Auto-Spin', price: 3000,
     desc: "Choisis une carte : les boosters s'ouvrent tout seuls tant que tu as des MemeCoins, jusqu'à ce qu'elle tombe." },
-  { id: 'reroll', name: 'Fusil à Re-tirage', price: 10000, passive: true,
+  { id: 'reroll', name: 'Fusil à Re-tirage', price: 7500, passive: true,
     desc: "3 cartouches à utiliser dans UN booster : tire sur une carte retournée, elle est re-tirée au hasard. Dès le 1er tir, recharge en 5 boosters." },
-  { id: 'roulette', name: 'Roulette Russe', price: 12500, passive: true,
+  { id: 'roulette', name: 'Roulette Russe', price: 5000, passive: true,
     desc: "À utiliser pendant un combat de boss, 1 fois par combat. 1 chance sur 2 : le boss perd un gros tiers de ses PV… ou toute ton équipe se prend une balle." },
 ];
 const GADGET_SLOTS = 3;         // emplacements affichés sur la page (les vides = « bientôt »)
