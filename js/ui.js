@@ -264,3 +264,30 @@ function crosshair(g, x, y, r, a, t) {
   }
   g.restore();
 }
+
+/** Barillet de revolver (gadget Roulette russe) : 6 chambres, une seule balle (en haut quand rot = 0) */
+function cylinder(g, x, y, r, rot, live = true) {
+  g.save();
+  g.translate(x, y); g.rotate(rot);
+  const body = g.createRadialGradient(-r * .35, -r * .35, r * .1, 0, 0, r);
+  body.addColorStop(0, '#C3CAD6'); body.addColorStop(.5, '#6E7889'); body.addColorStop(1, '#2A2F38');
+  g.beginPath();
+  for (let i = 0; i < 6; i++) { // bord festonné entre les chambres
+    const a = i / 6 * Math.PI * 2 + Math.PI / 6;
+    g.arc(Math.cos(a) * r * .18, Math.sin(a) * r * .18, r * .86, a - .62, a + .62);
+  }
+  g.closePath(); g.fillStyle = body; g.fill();
+  g.lineWidth = Math.max(1, r * .04); g.strokeStyle = '#1A1D23'; g.stroke();
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * Math.PI * 2 - Math.PI / 2, cx = Math.cos(a) * r * .55, cy = Math.sin(a) * r * .55;
+    g.beginPath(); g.arc(cx, cy, r * .2, 0, Math.PI * 2); g.fillStyle = '#0D0F12'; g.fill();
+    if (i === 0 && live) { // la balle
+      const b = g.createRadialGradient(cx - r * .06, cy - r * .06, 0, cx, cy, r * .17);
+      b.addColorStop(0, '#FFF1CC'); b.addColorStop(.6, '#D6A240'); b.addColorStop(1, '#8C621C');
+      g.beginPath(); g.arc(cx, cy, r * .15, 0, Math.PI * 2); g.fillStyle = b; g.fill();
+    }
+  }
+  g.beginPath(); g.arc(0, 0, r * .14, 0, Math.PI * 2); g.fillStyle = '#9AA3B2'; g.fill();
+  g.lineWidth = Math.max(1, r * .03); g.strokeStyle = '#1A1D23'; g.stroke();
+  g.restore();
+}

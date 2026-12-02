@@ -46,11 +46,11 @@ rng-meme-web/
 
 Réglages dans `js/data.js` : `PER_BOOSTER` (cartes par booster), `COOLDOWN` (délai entre 2 boosters gratuits), `MAX_FREE` (boosters gratuits max en stock), `BOOSTER_PRICE` (prix en MemeCoins), et `sell` dans `RAR` (prix de revente).
 
-Codes : `CODES` (code -> carte divine, une seule fois par joueur) et `INFINITE_CODE` (MemeCoins infinis pendant `INFINITE_TIME`) dans `js/data.js`. On les tape avec le bouton **CODES** de l'accueil ou **INSÉRER UN CODE** dans la collection.
+Codes : `CODES` (code -> carte divine, une seule fois par joueur) et `INFINITE_CODE` (MemeCoins infinis pendant `INFINITE_TIME`) dans `js/data.js`. On les tape avec le bouton **CODES** de l'accueil (les majuscules ne comptent pas).
 
 Boss : `BOSS_PERIOD` (un nouveau boss toutes les 2 h), `BOSS_TRIES` (essais), `BOSS_MYTH_CHANCE`, `POWER` (puissance de chaque rareté en combat) et `BOSS_STATS` (PV / dégâts des boss) en bas de `js/data.js`. L'écran est dans `js/screens/boss.js`.
 
-Gadgets : liste `GADGETS` (nom, prix, description), `GADGET_SLOTS` (emplacements affichés) et `AUTOSPIN_DELAY` en bas de `js/data.js`.
+Gadgets : liste `GADGETS` (nom, prix, description), `GADGET_SLOTS` (emplacements affichés), `AUTOSPIN_DELAY` et `ROULETTE_BOSS_DMG` / `ROULETTE_TEAM_DMG` (dégâts de la Roulette russe) en bas de `js/data.js`.
 
 Market : `shop` (prix) et `shopRate` (chance d'apparaître) dans `RAR`, et `MARKET_SIZE` / `MARKET_PERIOD` / `MARKET_SELLERS` en bas de `js/data.js`.
 

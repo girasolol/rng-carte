@@ -92,9 +92,9 @@ const CARDS = [
     desc: "Portrait en noir et blanc : longs cheveux blonds, barbe, regard calme et petit sourire en coin. Il marche sûrement sur l'eau le week-end." },
 ];
 // Les cartes divines ne tombent pas des boosters : on les débloque avec un code
-// (bouton « CODES » de l'accueil ou « insérer un code » dans la collection). Invisibles tant qu'on ne les a pas.
-// code (en minuscules) -> id de la carte
-const CODES = { '67': 'son_goku', 'neegy': 'andys', 'jésus': 'pierre_paillasse' };
+// (bouton « CODES » de l'accueil). Invisibles tant qu'on ne les a pas.
+// code (en minuscules : les majuscules ne comptent pas, « Tractor » = « tractor ») -> id de la carte
+const CODES = { 'tractor': 'son_goku', 'neegy': 'andys', 'jésus': 'pierre_paillasse' };
 // Code « Mc Pao » : MemeCoins infinis pendant 5 min, utilisable autant de fois qu'on veut
 // (les espaces et majuscules ne comptent pas : « Mc Pao », « mcpao »… marchent)
 const INFINITE_CODE = 'mcpao';
@@ -124,28 +124,34 @@ const GADGETS = [
     desc: "Choisis une carte : les boosters s'ouvrent tout seuls tant que tu as des MemeCoins, jusqu'à ce qu'elle tombe." },
   { id: 'reroll', name: 'Fusil à Re-tirage', price: 10000, passive: true,
     desc: "3 cartouches à utiliser dans UN booster : tire sur une carte retournée, elle est re-tirée au hasard. Dès le 1er tir, recharge en 5 boosters." },
+  { id: 'roulette', name: 'Roulette Russe', price: 12500, passive: true,
+    desc: "À utiliser pendant un combat de boss, 1 fois par combat. 1 chance sur 2 : le boss perd un gros tiers de ses PV… ou toute ton équipe se prend une balle." },
 ];
 const GADGET_SLOTS = 3;         // emplacements affichés sur la page (les vides = « bientôt »)
 const AUTOSPIN_DELAY = 0.3;     // secondes entre 2 boosters en auto-spin
 const AMMO_MAX = 3;             // Fusil à re-tirage : cartouches max...
 const RELOAD_EVERY = 5;         // ... rechargées tous les 5 boosters ouverts
+const ROULETTE_BOSS_DMG = .35;  // Roulette russe : BANG sur le boss = 35 % de ses PV max...
+const ROULETTE_TEAM_DMG = .5;   // ... BANG sur l'équipe = chaque carte perd 50 % de ses PV max
 
 // ----- Combat de boss (onglet BOSS) -----
 // Un nouveau boss toutes les 2 h, le même pour tout le monde. Le battre = gagner sa carte (comme un raid).
 const BOSS_PERIOD = 2 * 60 * 60 * 1000;
 const BOSS_TRIES = 3;            // essais par boss
 const BOSS_TEAM = 3;             // cartes max dans l'équipe
+const BOSS_MAX_DIVINE = 1;       // cartes divines max dans l'équipe (boss Mythique)
 const BOSS_MYTH_CHANCE = .25;    // chance que le boss soit Mythique (sinon Légendaire)
 // Cartes autorisées : boss Légendaire = Légendaire et en dessous, boss Mythique = toutes
 const BOSS_MAX_RARITY = { LEGENDAIRE: 'LEGENDAIRE', MYTHIQUE: 'DIVIN' };
 // Puissance en combat selon la rareté (multiplie l'ATK et la DEF de la carte) :
 // c'est ce qui fait qu'une carte rare vaut BEAUCOUP plus qu'une commune
-const POWER = { COMMUN: 1, RARE: 1.5, EPIQUE: 2.2, LEGENDAIRE: 3.2, MYTHIQUE: 4.6, DIVIN: 6.5 };
+const POWER = { COMMUN: 1, RARE: 1.5, EPIQUE: 2.2, LEGENDAIRE: 3.2, MYTHIQUE: 4.6, DIVIN: 3.5 }; // divine : stats déjà énormes, donc multiplicateur plus bas
 const HP_MUL = 3;                // PV d'une carte = DEF x puissance x HP_MUL
 // PV et dégâts des boss (± 15 % selon les stats de la carte du boss). Réglés en simulant des milliers de combats :
-//   boss Légendaire : 3 légendaires ≈ 74 % de victoire, 2 légendaires + 1 épique ≈ 31 %, 1 légendaire + 2 épiques ≈ 1 %
-//   boss Mythique   : 3 mythiques ≈ 84 %, 2 mythiques + 1 légendaire ≈ 34 %, 1 mythique + 2 légendaires ≈ 1 %
+//   boss Légendaire : 3 légendaires ≈ 92 % de victoire, 2 légendaires + 1 épique ≈ 43 % (le minimum), 1 légendaire + 2 épiques ≈ 9 %
+//   boss Mythique   : 3 mythiques ≈ 86 %, 2 mythiques + 1 légendaire ≈ 50 % (le minimum), 1 mythique + 2 légendaires ≈ 7 %
+//                     1 divine + 1 mythique + 1 légendaire ≈ 77 %, 1 divine + 2 légendaires ≈ 28 %
 const BOSS_STATS = {
-  LEGENDAIRE: { hp: 2100, atk: 750 },
-  MYTHIQUE: { hp: 5400, atk: 810 },
+  LEGENDAIRE: { hp: 1700, atk: 1090 },
+  MYTHIQUE: { hp: 3500, atk: 1300 },
 };

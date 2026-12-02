@@ -14,6 +14,8 @@ const state = (() => {
         for (const c of s.usedCodes) if (!s.codesUsed.includes(c.toLowerCase())) s.codesUsed.push(c.toLowerCase());
         delete s.usedCodes;
       }
+      // Son Goku : l'ancien code « 67 » est devenu « tractor » (pas de 2e Goku pour ceux qui l'ont déjà eu)
+      if (s.codesUsed.includes('67') && !s.codesUsed.includes('tractor')) s.codesUsed.push('tractor');
       delete s.secretClaimed;
       return s;
     }
@@ -223,36 +225,73 @@ function bossFighter(card) {
   return { card, hp, maxHp: hp, atk: B.atk * k(card.atk) };
 }
 /**
- * Simule tout le combat d'un coup. Renvoie { win, log } : log = la liste des coups, rejouée ensuite à l'écran.
+ * Un combat de boss qui avance coup par coup : next() donne le coup suivant (null quand c'est fini).
  * Chaque tour : toutes nos cartes frappent, puis le boss frappe une carte (tous les 3 tours : attaque de zone).
+ * roulette() = gadget Roulette russe : 1 chance sur 2 de blesser gravement le boss... ou toute notre équipe.
  */
-function simulateBattle(team, bossCard, rnd = Math.random) {
-  const heroes = team.map(fighter), boss = bossFighter(bossCard), log = [];
-  const roll = () => .85 + rnd() * .3;
-  for (let turn = 1; turn <= 20; turn++) {
-    for (let i = 0; i < heroes.length; i++) {
-      if (heroes[i].hp <= 0) continue;
-      const crit = rnd() < .12, dmg = Math.round(heroes[i].atk * roll() * (crit ? 1.6 : 1));
-      boss.hp = Math.max(0, boss.hp - dmg);
-      log.push({ type: 'hit', from: i, dmg, crit, hp: boss.hp });
-      if (!boss.hp) return { win: true, log, boss, heroes };
-    }
-    const alive = heroes.map((h, i) => i).filter(i => heroes[i].hp > 0);
-    if (turn % 3 === 0) { // attaque de zone : touche tout le monde, moins fort
-      log.push({ type: 'aoe', hits: alive.map(i => {
-        const dmg = Math.round(boss.atk * .55 * roll());
-        heroes[i].hp = Math.max(0, heroes[i].hp - dmg);
-        return { to: i, dmg, hp: heroes[i].hp };
-      }) });
-    } else {
-      const i = alive[Math.floor(rnd() * alive.length)], dmg = Math.round(boss.atk * roll());
-      heroes[i].hp = Math.max(0, heroes[i].hp - dmg);
-      log.push({ type: 'smash', to: i, dmg, hp: heroes[i].hp });
-    }
-    if (heroes.every(h => h.hp <= 0)) return { win: false, log, boss, heroes };
+class Battle {
+  constructor(team, bossCard, rnd = Math.random) {
+    this.heroes = team.map(fighter); this.boss = bossFighter(bossCard); this.rnd = rnd;
+    this.turn = 1; this.i = 0; this.done = false; this.win = false; this.usedRoulette = false;
   }
-  log.push({ type: 'enrage' }); // trop long : le boss s'énerve et gagne
-  return { win: false, log, boss, heroes };
+  roll() { return .85 + this.rnd() * .3; }
+  alive() { return this.heroes.map((h, i) => i).filter(i => this.heroes[i].hp > 0); }
+  end(win) { this.done = true; this.win = win; }
+  next() {
+    if (this.done) return null;
+    // nos cartes frappent l'une après l'autre
+    while (this.i < this.heroes.length && this.heroes[this.i].hp <= 0) this.i++;
+    if (this.i < this.heroes.length) {
+      const h = this.heroes[this.i], crit = this.rnd() < .12, dmg = Math.round(h.atk * this.roll() * (crit ? 1.6 : 1));
+      this.boss.hp = Math.max(0, this.boss.hp - dmg);
+      const e = { type: 'hit', from: this.i, dmg, crit, hp: this.boss.hp };
+      this.i++;
+      if (!this.boss.hp) this.end(true);
+      return e;
+    }
+    // puis le boss
+    if (this.turn > 20) { this.end(false); return { type: 'enrage' }; } // trop long : le boss s'énerve et gagne
+    let e;
+    const alive = this.alive();
+    if (this.turn % 3 === 0) { // attaque de zone : touche tout le monde, moins fort
+      e = { type: 'aoe', hits: alive.map(i => {
+        const dmg = Math.round(this.boss.atk * .55 * this.roll());
+        this.heroes[i].hp = Math.max(0, this.heroes[i].hp - dmg);
+        return { to: i, dmg, hp: this.heroes[i].hp };
+      }) };
+    } else {
+      const i = alive[Math.floor(this.rnd() * alive.length)], dmg = Math.round(this.boss.atk * this.roll());
+      this.heroes[i].hp = Math.max(0, this.heroes[i].hp - dmg);
+      e = { type: 'smash', to: i, dmg, hp: this.heroes[i].hp };
+    }
+    this.turn++; this.i = 0;
+    if (!this.alive().length) this.end(false);
+    return e;
+  }
+  roulette() {
+    if (this.done || this.usedRoulette) return null;
+    this.usedRoulette = true;
+    if (this.rnd() < .5) { // BANG sur le boss
+      const dmg = Math.round(this.boss.maxHp * ROULETTE_BOSS_DMG);
+      this.boss.hp = Math.max(0, this.boss.hp - dmg);
+      if (!this.boss.hp) this.end(true);
+      return { type: 'roulette', good: true, dmg, hp: this.boss.hp };
+    }
+    const hits = this.alive().map(i => { // BANG sur notre équipe
+      const h = this.heroes[i], dmg = Math.round(h.maxHp * ROULETTE_TEAM_DMG);
+      h.hp = Math.max(0, h.hp - dmg);
+      return { to: i, dmg, hp: h.hp };
+    });
+    if (!this.alive().length) this.end(false);
+    return { type: 'roulette', good: false, hits };
+  }
+}
+/** Simule tout un combat d'un coup (sans roulette). Renvoie { win, log }. */
+function simulateBattle(team, bossCard, rnd = Math.random) {
+  const b = new Battle(team, bossCard, rnd), log = [];
+  let e;
+  while ((e = b.next())) log.push(e);
+  return { win: b.win, log };
 }
 /** Chance de victoire estimée (on simule le combat plein de fois) */
 function bossWinChance(team, bossCard, n = 300) {
@@ -261,14 +300,23 @@ function bossWinChance(team, bossCard, n = 300) {
   for (let i = 0; i < n; i++) if (simulateBattle(team, bossCard).win) w++;
   return w / n;
 }
-/** Lance un essai : le résultat est calculé et sauvegardé tout de suite (pas de triche en rechargeant la page) */
+/** Lance un essai : il est compté et sauvegardé tout de suite (recharger la page = essai perdu). Renvoie un Battle. */
 function startBossFight(team) {
   const boss = currentBoss();
   if (bossTriesLeft() <= 0 || bossWon() || !team.length || team.length > BOSS_TEAM) return null;
   if (!team.every(c => count(c.id) > 0 && bossAllowed(c, boss))) return null;
-  const res = simulateBattle(team, boss);
+  if (team.filter(c => c.r === 'DIVIN').length > BOSS_MAX_DIVINE) return null;
   state.boss.tries++;
-  if (res.win) { state.boss.won = true; res.isNew = count(boss.id) === 0; state.counts[boss.id] = count(boss.id) + 1; }
   save();
-  return res;
+  return new Battle(team, boss);
+}
+/** Boss battu : on gagne sa carte, et il ne peut plus être combattu avant le prochain (2 h) */
+function claimBossWin(boss) {
+  syncBoss();
+  if (state.boss.won) return false;
+  const isNew = count(boss.id) === 0;
+  state.boss.won = true;
+  state.counts[boss.id] = count(boss.id) + 1;
+  save();
+  return isNew;
 }

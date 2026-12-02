@@ -5,7 +5,7 @@
 /** Puissance affichée d'une carte en combat */
 const powerOf = c => Math.round((c.atk + c.def) * POWER[c.r]);
 /** Durée de chaque action quand on rejoue le combat (secondes) */
-const BOSS_ANIM = { hit: .5, smash: .75, aoe: .95, enrage: 1.1 };
+const BOSS_ANIM = { hit: .5, smash: .75, aoe: .95, enrage: 1.1, roulette: 2.6 };
 
 function hpBar(g, x, y, w, h, frac, c1, c2) {
   rr(g, x, y, w, h, h / 2); g.fillStyle = 'rgba(0,0,0,.55)'; g.fill();
@@ -28,6 +28,8 @@ class Boss {
     this.fightBtn = new Btn('COMBATTRE', ...BTN.main, () => this.start(), { onDisabled: () => game.toast(this.blockReason(), GOLD_L) });
     this.done = new Btn('VALIDER', ...BTN.main, () => { this.mode = 'prep'; });
     this.cont = new Btn('CONTINUER', ...BTN.main, () => { this.mode = 'prep'; this.t = 0; });
+    this.rouletteBtn = new Btn('ROULETTE RUSSE', [201, 48, 44], [110, 20, 20], () => { this.pendingRoulette = true; this.rouletteBtn.visible = false; });
+    this.rouletteBtn.visible = false;
     this.pick = { scroll: 0, hover: [] };
     this.slotHover = [0, 0, 0];
     this.floats = []; this.flash = 0; this.bossShake = 0; this.heroes = [];
@@ -39,8 +41,22 @@ class Boss {
     this.setTeam(this.bestTeam());
   }
   eligible() { return CARDS.filter(c => count(c.id) > 0 && bossAllowed(c, this.boss)).sort((a, b) => powerOf(b) - powerOf(a)); }
-  bestTeam() { return this.eligible().slice(0, BOSS_TEAM); }
+  /** Les 3 cartes les plus fortes, avec 1 seule divine max */
+  bestTeam() {
+    const team = [];
+    for (const c of this.eligible()) {
+      if (team.length >= BOSS_TEAM) break;
+      if (c.r === 'DIVIN' && team.filter(k => k.r === 'DIVIN').length >= BOSS_MAX_DIVINE) continue;
+      team.push(c);
+    }
+    return team;
+  }
   setTeam(team) { this.team = team; this.chance = bossWinChance(team, this.boss); }
+  /** Le bouton Roulette russe est dispo ? (gadget acheté, 1 fois par combat, pas pendant la roulette) */
+  canRoulette() {
+    return this.mode === 'fight' && hasGadget('roulette') && this.battle && !this.battle.usedRoulette && !this.battle.done
+      && !this.pendingRoulette && !(this.cur && this.cur.type === 'roulette');
+  }
   blockReason() {
     if (bossWon()) return 'Boss déjà vaincu ! Reviens pour le prochain.';
     if (bossTriesLeft() <= 0) return 'Plus d\'essais pour ce boss…';
@@ -48,7 +64,7 @@ class Boss {
     return '';
   }
   rules() {
-    return this.boss.r === 'MYTHIQUE' ? 'Boss Mythique : toutes tes cartes sont autorisées, 3 max'
+    return this.boss.r === 'MYTHIQUE' ? 'Boss Mythique : toutes tes cartes, 3 max (1 divine max)'
       : 'Boss Légendaire : cartes Légendaire et en dessous, 3 max';
   }
 
@@ -83,6 +99,8 @@ class Boss {
     this.cont.set(W / 2 - 140, H - 96, 280, 60);
     for (const b of [this.back, this.auto, this.fightBtn]) b.visible = this.mode === 'prep';
     this.done.visible = this.mode === 'pick'; this.cont.visible = this.mode === 'result';
+    this.rouletteBtn.set(W / 2 - 150, H - (P ? 150 : 118), 300, 56);
+    if (this.mode !== 'fight') this.rouletteBtn.visible = false;
   }
   pickPos(i) {
     const L = this.L;
@@ -91,9 +109,10 @@ class Boss {
 
   // ----- Combat -----
   start() {
-    const res = startBossFight(this.team);
-    if (!res) return;
-    this.res = res; this.mode = 'fight'; this.ev = 0; this.evT = 0; this.applied = false; this.speed = 1; this.endT = 0;
+    const battle = startBossFight(this.team);
+    if (!battle) return;
+    this.battle = battle; this.mode = 'fight'; this.cur = null; this.evT = 0; this.applied = false; this.speed = 1; this.endT = 0;
+    this.pendingRoulette = false; this.isNew = false; this.over = false; this.claimed = false;
     this.heroes = this.team.map(c => { const f = fighter(c); return { card: c, hp: f.maxHp, shown: f.maxHp, maxHp: f.maxHp, shake: 0 }; });
     const bf = bossFighter(this.boss);
     this.bossHp = this.bossShown = this.bossMax = bf.maxHp;
@@ -119,6 +138,23 @@ class Boss {
         if (!h.hp) { this.float('KO', s.x, s.y + 10, '#B8C0CE', 34); this.parts.burst(s.x, s.y, THEME.steelLight, 30, 60, 260, 'star'); }
       }
       if (e.type === 'aoe') { this.flash = .5; this.float('ATTAQUE DE ZONE !', L.bx, L.by - L.bh / 2 - 10, '#FF7A7A', 26); }
+    } else if (e.type === 'roulette') {
+      this.flash = 1;
+      if (e.good) { // BANG sur le boss
+        this.bossHp = e.hp; this.bossShake = 1;
+        this.float('BANG ! -' + fmtNum(e.dmg), L.bx, L.by - L.bh * .15, '#FFE58A', 42);
+        this.parts.burst(L.bx, L.by, THEME.goldLight, 90, 160, 620, 'star');
+        this.parts.burst(L.bx, L.by, [255, 120, 60], 60, 140, 520, 'glow');
+      } else { // BANG sur l'équipe
+        this.float('BANG… SUR TON ÉQUIPE !', W / 2, H * .45, '#FF7A7A', 34);
+        for (const hh of e.hits) {
+          const h = this.heroes[hh.to], s = L.slots[hh.to];
+          h.hp = hh.hp; h.shake = 1;
+          this.float('-' + fmtNum(hh.dmg), s.x, s.y - L.sh * .2, '#FF7A7A', 26);
+          this.parts.burst(s.x, s.y, [255, 70, 70], 30, 100, 380, 'glow');
+          if (!h.hp) this.float('KO', s.x, s.y + 10, '#B8C0CE', 34);
+        }
+      }
     } else if (e.type === 'enrage') {
       this.float('LE BOSS S\'ÉNERVE !', L.bx, L.by - L.bh / 2 - 10, '#FF7A7A', 30);
       this.flash = .8;
@@ -128,7 +164,7 @@ class Boss {
   finish() {
     this.mode = 'result'; this.rt = 0;
     const L = this.L;
-    if (this.res.win) {
+    if (this.battle.win) {
       this.parts.burst(W / 2, H / 2, THEME.goldLight, 140, 160, 760, 'star');
       this.parts.burst(W / 2, H / 2, partCol(this.boss.r), 100, 140, 620, 'glow');
       this.parts.burst(W / 2, H / 2 - 40, null, 90, 200, 640, 'conf');
@@ -142,13 +178,22 @@ class Boss {
     this.lay();
     const L = this.L;
     if (this.mode === 'fight') {
-      const log = this.res.log;
-      if (this.ev < log.length) {
-        const e = log[this.ev], dur = BOSS_ANIM[e.type];
-        this.evT += dt * this.speed;
-        if (!this.applied && this.evT >= dur * .5) { this.apply(e); this.applied = true; }
-        if (this.evT >= dur) { this.ev++; this.evT = 0; this.applied = false; }
-      } else if ((this.endT += dt * this.speed) > .8) this.finish();
+      // On prend le coup suivant seulement quand le précédent est fini (la roulette peut s'intercaler)
+      if (!this.cur && !this.over) {
+        if (this.pendingRoulette) { this.cur = this.battle.roulette(); this.pendingRoulette = false; }
+        if (!this.cur) this.cur = this.battle.next();
+        if (!this.cur) this.over = true;
+        // victoire : la carte est donnée et sauvegardée tout de suite
+        if (this.battle.done && this.battle.win && !this.claimed) { this.isNew = claimBossWin(this.boss); this.claimed = true; }
+      }
+      if (this.cur) {
+        const e = this.cur, dur = BOSS_ANIM[e.type], impact = e.type === 'roulette' ? .72 : .5;
+        this.evT += dt * (e.type === 'roulette' ? Math.min(this.speed, 1.5) : this.speed);
+        if (!this.applied && this.evT >= dur * impact) { this.apply(e); this.applied = true; }
+        if (this.evT >= dur) { this.cur = null; this.evT = 0; this.applied = false; if (this.battle.done) this.over = true; }
+      } else if (this.over && (this.endT += dt * this.speed) > .8) this.finish();
+      this.rouletteBtn.visible = this.canRoulette();
+      this.rouletteBtn.update(dt);
     }
     if (this.mode === 'fight' || this.mode === 'result') {
       this.bossShown = approach(this.bossShown, this.bossHp, 10, dt);
@@ -181,7 +226,7 @@ class Boss {
 
   click(x, y) {
     const L = this.L;
-    if (this.mode === 'fight') { this.speed = 3; return; } // touche = accélérer
+    if (this.mode === 'fight') { if (!this.rouletteBtn.click(x, y)) this.speed = 3; return; } // touche = accélérer
     if (this.mode === 'result') { this.cont.click(x, y); return; }
     if (this.mode === 'pick') {
       if (this.done.click(x, y)) return;
@@ -192,6 +237,7 @@ class Boss {
         const j = this.team.indexOf(c);
         if (j >= 0) this.setTeam(this.team.filter(k => k !== c));
         else if (this.team.length >= BOSS_TEAM) game.toast(`${BOSS_TEAM} cartes max ! Retire-en une d'abord.`, GOLD_L);
+        else if (c.r === 'DIVIN' && this.team.some(k => k.r === 'DIVIN')) game.toast('1 seule carte divine par équipe !', GOLD_L);
         else { this.setTeam([...this.team, c]); this.parts.burst(x, y, partCol(c.r), 20, 60, 240, 'glow'); }
       });
       return;
@@ -234,6 +280,15 @@ class Boss {
     if (this.mode === 'fight') {
       g.font = font(700, 15); g.fillStyle = `rgba(255,255,255,${.4 + .2 * Math.sin(t * 4)})`; g.textAlign = 'center';
       g.fillText(this.speed > 1 ? 'Accéléré x3' : 'Touche l\'écran pour accélérer', W / 2, H - 40);
+      if (this.rouletteBtn.visible) { // bouton + petit barillet + rappel des règles
+        const b = this.rouletteBtn;
+        radialGlow(g, b.x + b.w / 2, b.y + b.h / 2, b.w * .6, a => `rgba(201,48,44,${a})`, .25 + .1 * Math.sin(t * 4));
+        b.draw(g, t);
+        cylinder(g, b.x - 30, b.y + b.h / 2, 24, t * .8);
+        g.font = font(600, 13); g.fillStyle = 'rgba(255,255,255,.55)'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText('1 fois par combat  •  1 chance sur 2', b.x + b.w / 2, b.y - 12);
+      }
+      if (this.cur && this.cur.type === 'roulette') this.drawRoulette(g);
     }
     for (const f of this.floats) {
       const a = 1 - clamp((f.t - .8) / .4), pop = eob(clamp(f.t / .25));
@@ -248,12 +303,34 @@ class Boss {
     if (this.mode === 'result') this.drawResult(g);
     if (this.flash > 0 && this.mode !== 'prep') { g.fillStyle = `rgba(255,255,255,${this.flash * .5})`; g.fillRect(0, 0, W, H); }
   }
+  /** Animation de la roulette russe : le barillet tourne, ralentit... puis BANG */
+  drawRoulette(g) {
+    const e = this.cur, dur = BOSS_ANIM.roulette, p = clamp(this.evT / dur), spin = clamp(this.evT / (dur * .72));
+    const fade = p < .1 ? p / .1 : p > .85 ? (1 - p) / .15 : 1, cx = W / 2, cy = H * .45, r = Math.min(110, W * .16);
+    g.save();
+    g.globalAlpha = clamp(fade);
+    g.fillStyle = 'rgba(5,6,8,.6)'; g.fillRect(0, 0, W, H);
+    radialGlow(g, cx, cy, r * 2.4, a => `rgba(201,48,44,${a})`, .35);
+    g.font = font(800, 38); otext(g, 'ROULETTE RUSSE', cx, cy - r - 46, '#FF7A7A', INKS, 7);
+    // il tourne vite puis s'arrête : la balle finit en haut (BANG sur le boss) ou en bas (BANG sur l'équipe)
+    const stop = e.good ? 0 : Math.PI, rot = stop + (1 - eoc(spin)) * Math.PI * 14;
+    const shake = spin >= 1 ? 0 : spin > .8 ? (Math.random() - .5) * 6 : 0;
+    cylinder(g, cx + shake, cy, r, rot);
+    if (spin >= 1) { // résultat
+      g.font = font(800, 30);
+      otext(g, e.good ? 'BANG ! LE BOSS PREND CHER' : 'BANG… SUR TON ÉQUIPE', cx, cy + r + 44, e.good ? '#FFE58A' : '#FF7A7A', INKS, 6);
+    } else {
+      g.font = font(700, 18); g.fillStyle = 'rgba(255,255,255,.7)'; g.textAlign = 'center';
+      g.fillText('Balle en haut : le boss  •  Balle en bas : ton équipe', cx, cy + r + 40);
+    }
+    g.restore();
+  }
   /** Position du boss (il fonce sur sa cible quand il attaque) */
   bossPos() {
     const L = this.L;
     let x = L.bx, y = L.by + Math.sin(this.t * 1.6) * 6, s = 1;
-    if (this.mode === 'fight' && this.ev < this.res.log.length) {
-      const e = this.res.log[this.ev], k = Math.sin(clamp(this.evT / BOSS_ANIM[e.type]) * Math.PI);
+    if (this.mode === 'fight' && this.cur) {
+      const e = this.cur, k = Math.sin(clamp(this.evT / BOSS_ANIM[e.type]) * Math.PI);
       if (e.type === 'smash') { const tg = L.slots[e.to]; x += (tg.x - x) * .35 * k; y += (tg.y - y) * .35 * k; }
       if (e.type === 'aoe' || e.type === 'enrage') s = 1 + .12 * k;
     }
@@ -314,8 +391,8 @@ class Boss {
       if (inFight) {
         h = this.heroes[i];
         if (h.shake > 0) x += Math.sin(t * 60) * 6 * h.shake;
-        if (this.mode === 'fight' && this.ev < this.res.log.length) { // la carte fonce sur le boss quand elle attaque
-          const e = this.res.log[this.ev];
+        if (this.mode === 'fight' && this.cur) { // la carte fonce sur le boss quand elle attaque
+          const e = this.cur;
           if (e.type === 'hit' && e.from === i) {
             const k = Math.sin(clamp(this.evT / BOSS_ANIM.hit) * Math.PI), bp = this.bossPos();
             x += (bp.x - x) * .3 * k; y += (bp.y - y) * .3 * k;
@@ -372,7 +449,7 @@ class Boss {
     hpBar(g, L.sx - bw / 2, y + 18, bw, 10, c, col, col);
     if (c < .25) {
       g.textAlign = 'center'; g.font = font(600, 14); g.fillStyle = `rgba(255,106,106,${.7 + .3 * Math.sin(t * 3)})`;
-      g.fillText(this.boss.r === 'MYTHIQUE' ? 'Il te faut au moins 2 Mythiques et 1 Légendaire…' : 'Il te faut des Légendaires pour avoir une chance…', L.sx, y + 46);
+      g.fillText(this.boss.r === 'MYTHIQUE' ? 'Il te faut au moins 2 Mythiques et 1 Légendaire…' : 'Il te faut au moins 2 Légendaires et 1 Épique…', L.sx, y + 46);
     }
   }
   drawPicker(g) {
@@ -404,7 +481,7 @@ class Boss {
     this.done.draw(g, t);
   }
   drawResult(g) {
-    const L = this.L, t = this.t, k = eoc(clamp(this.rt / .5)), win = this.res.win;
+    const L = this.L, t = this.t, k = eoc(clamp(this.rt / .5)), win = this.battle.win;
     g.fillStyle = `rgba(5,6,8,${.8 * k})`; g.fillRect(0, 0, W, H);
     g.save(); g.globalAlpha = k;
     const pop = eob(clamp(this.rt / .5));
@@ -419,7 +496,7 @@ class Boss {
       radialGlow(g, W / 2, cy, ch * .8, a => glowStyle(this.boss.r, t, a), .45);
       g.save(); g.translate(W / 2, cy + Math.sin(t * 2) * 6); g.scale(pop, pop); g.rotate(Math.sin(t * 1.3) * .03);
       drawFront(g, this.boss, -cw / 2, -ch / 2, cw, ch, t);
-      if (this.res.isNew) badge(g, 'NOUVEAU', THEME.gold, THEME.goldDark, -cw / 2, -ch / 2, cw, t);
+      if (this.isNew) badge(g, 'NOUVEAU', THEME.gold, THEME.goldDark, -cw / 2, -ch / 2, cw, t);
       g.restore();
       g.font = font(800, 22); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(`Tu as gagné la carte ${this.boss.name} !`, W / 2, cy + ch / 2 + 30);
