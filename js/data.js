@@ -126,7 +126,7 @@ const GADGETS = [
     desc: "3 cartouches à utiliser dans UN booster : tire sur une carte retournée, elle est re-tirée au hasard. Dès le 1er tir, recharge en 5 boosters." },
   { id: 'roulette', name: 'Roulette Russe', price: 5000, passive: true,
     desc: "À utiliser pendant un combat de boss, 1 fois par combat. 1 chance sur 2 : le boss perd un gros tiers de ses PV… ou toute ton équipe se prend une balle." },
-];
+].sort((a, b) => a.price - b.price); // affichés du moins cher au plus cher
 const GADGET_SLOTS = 3;         // emplacements affichés sur la page (les vides = « bientôt »)
 const AUTOSPIN_DELAY = 0.3;     // secondes entre 2 boosters en auto-spin
 const AMMO_MAX = 3;             // Fusil à re-tirage : cartouches max...
