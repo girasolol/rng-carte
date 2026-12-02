@@ -9,7 +9,7 @@ const RAR = {
   EPIQUE:     { label: 'Épique',     c: [180, 92, 255],  rate: 11,  min: 51,  max: 70,  stars: 3, sell: 40,   shop: 400,  shopRate: 16 },
   LEGENDAIRE: { label: 'Légendaire', c: [255, 199, 44],  rate: 4,   min: 71,  max: 90,  stars: 4, sell: 120,  shop: 1200, shopRate: 7 },
   MYTHIQUE:   { label: 'Mythique',   c: [255, 59, 107],  rate: 0.8, min: 91,  max: 100, stars: 5, sell: 400,  shop: 4000, shopRate: 2 },
-  DIVIN:      { label: 'Divin',      c: [255, 236, 160], rate: 0.2, min: 101, max: 150, stars: 6, sell: 2000, shop: 0,    shopRate: 0, hideRate: true },
+  DIVIN:      { label: 'Divin',      c: [255, 236, 160], rate: 0,   min: 101, max: 150, stars: 6, sell: 2000, shop: 0,    shopRate: 0, hideRate: true },
 };
 const ORDER = Object.keys(RAR);
 const rank = r => ORDER.indexOf(r);
@@ -48,8 +48,14 @@ const CARDS = [
     desc: "Torse nu dans le noir complet, lunettes de soleil, bras énormes et bracelets dorés à pointes. Il ne sourit pas. Du tout." },
   { id: 'son_goku', name: 'Son Goku', r: 'DIVIN', atk: 150, def: 140, whole: false, fx: .5, fy: .3, noSell: true,
     desc: "Le guerrier le plus puissant de l'univers… au volant d'un vieux tracteur orange tout rouillé, l'air tranquille. Même les dieux font les moissons." },
+  { id: 'andys', name: "Andy'S", r: 'DIVIN', atk: 147, def: 133, whole: false, fx: .5, fy: .45, noSell: true,
+    desc: "Un selfie en contre-plongée, chemise à carreaux et sourire jusqu'aux oreilles, sous un plafond industriel. Cet homme est très, très beau. Les dieux eux-mêmes en sont jaloux." },
 ];
-const SECRET_CARD = 'son_goku', SECRET_CODE = '67';
+// Les cartes divines ne tombent pas des boosters : on les débloque avec un code
+// (bouton « insérer un code » dans la collection). Invisibles tant qu'on ne les a pas.
+// code (en minuscules) -> id de la carte
+const CODES = { '67': 'son_goku', 'neegy': 'andys' };
+const isSecret = c => c.r === 'DIVIN';
 for (const c of CARDS) {
   const R = RAR[c.r];
   if (c.atk < R.min || c.atk > R.max || c.def < R.min || c.def > R.max) console.warn('Stats hors plage :', c.name);

@@ -4,8 +4,8 @@
 class Collection {
   constructor() {
     this.t = 0; this.parts = new Particles();
-    this.cards = [...CARDS].sort((a, b) => rank(a.r) - rank(b.r));
-    this.hover = this.cards.map(() => 0);
+    this.refreshCards();
+    this.codeHover = 0; // petit lien discret « insérer un code »
     this.scroll = 0; this.target = 0;
     this.zoom = -1; this.zt = 0; this.closing = false; this.zspk = 0; this.confirm = 0;
     this.L = {};
@@ -25,6 +25,11 @@ class Collection {
     this.tab.text = this.all ? 'MA COLLECTION' : 'TOUTES LES CARTES';
     this.zoom = -1; this.closing = false; this.zt = 0;
     this.scroll = this.target = 0; this.t = 0; // relance l'apparition des cartes
+  }
+  /** Les cartes divines pas encore débloquées n'apparaissent nulle part */
+  refreshCards() {
+    this.cards = visibleCards().sort((a, b) => rank(a.r) - rank(b.r));
+    this.hover = this.cards.map(() => 0);
   }
   /** Est-ce qu'on peut voir / ouvrir cette carte ? */
   canView(c) { return this.all || count(c.id) > 0; }
@@ -54,6 +59,8 @@ class Collection {
     this.sellAll.visible = !this.all;
     if (P) this.sellAll.set(24, 178, W - 48, 54);
     else this.sellAll.set(W - 400, 98, 380, 54);
+    // lien « insérer un code » : petit texte à droite, juste sous le bouton de vente
+    L.codeX = W - 24; L.codeY = P ? 242 : 168; L.codeW = 130; L.codeH = 22;
     const v = duplicatesValue();
     this.sellAll.price = v; this.sellAll.enabled = v > 0;
     this.sellAll.text = v > 0 ? 'VENDRE LES DOUBLONS' : 'AUCUN DOUBLON';
@@ -110,6 +117,9 @@ class Collection {
         this.hover[i] = approach(this.hover[i], over ? 1 : 0, 12, dt);
         if (over && this.canView(c)) game.cursor = true;
       });
+      const oc = this.overCode(ptr.x, ptr.y);
+      this.codeHover = approach(this.codeHover, oc ? 1 : 0, 12, dt);
+      if (oc) game.cursor = true;
     }
     this.back.update(dt); this.sellAll.update(dt); this.tab.update(dt);
     this.parts.update(dt);
@@ -150,6 +160,7 @@ class Collection {
       return;
     }
     if (this.back.click(x, y) || this.tab.click(x, y) || this.sellAll.click(x, y)) return;
+    if (this.overCode(x, y)) { this.askCode(); return; }
     if (!this.inGrid(y)) return;
     this.cards.forEach((c, i) => {
       const p = this.cardPos(i), L = this.L;
@@ -158,23 +169,28 @@ class Collection {
           this.zoom = i; this.zt = 0; this.closing = false; this.confirm = 0;
           this.sellOne.appear = 0; this.close.appear = 0;
           this.parts.burst(x, y, partCol(c.r), 30, 80, 300, 'glow');
-        } else if (c.id === SECRET_CARD) this.askSecret(c, x, y);
-        else game.toast('Pas encore trouvée !', STEEL_L);
+        } else game.toast('Pas encore trouvée !', STEEL_L);
       }
     });
   }
-  /** Easter egg : on clique sur la carte divine verrouillée et on tape le code secret. */
-  askSecret(c, x, y) {
+  /** Le lien « insérer un code » (seulement dans « ma collection ») */
+  overCode(x, y) {
+    const L = this.L;
+    return !this.all && this.zoom < 0 && x >= L.codeX - L.codeW && x <= L.codeX && Math.abs(y - L.codeY) <= L.codeH / 2;
+  }
+  /** Code secret -> carte divine débloquée (chaque code ne marche qu'une fois) */
+  askCode() {
     setTimeout(() => { // laisse le clic se terminer avant d'ouvrir la boîte
-      const code = window.prompt('Pas encore trouvée !\nUn code, peut-être ?', '');
-      if (code === null) return;
-      if (code.trim() !== SECRET_CODE) { game.toast('Code faux…', GOLD_TXT); return; }
-      if (state.secretClaimed) { game.toast('Code déjà utilisé !', GOLD_TXT); return; }
-      state.secretClaimed = true; // le code ne marche qu'une seule fois
-      state.counts[c.id] = count(c.id) + 1;
-      save();
-      this.parts.burst(x, y, THEME.goldLight, 120, 160, 700, 'star');
-      this.parts.burst(x, y, partCol(c.r), 80, 120, 500, 'glow');
+      const code = window.prompt('Insérer un code :', '');
+      if (code === null || !code.trim()) return;
+      const res = redeemCode(code);
+      if (res.err === 'faux') { game.toast('Code faux…', GOLD_TXT); return; }
+      if (res.err === 'utilise') { game.toast('Code déjà utilisé !', GOLD_TXT); return; }
+      const c = res.card;
+      this.refreshCards();
+      this.t = 0; // relance l'apparition des cartes
+      this.parts.burst(W / 2, H / 2, THEME.goldLight, 120, 160, 700, 'star');
+      this.parts.burst(W / 2, H / 2, partCol(c.r), 80, 120, 500, 'glow');
       game.toast('✨ ' + c.name + ' débloqué ! ✨', GOLD_L);
     }, 0);
   }
@@ -201,11 +217,12 @@ class Collection {
     otext(g, this.all ? 'TOUTES LES CARTES' : 'MA COLLECTION', 24, P ? 100 : 76, tg, INKS, 7, 'left');
     const owned = uniqueOwned();
     g.font = font(600, 16); g.fillStyle = 'rgba(255,255,255,.75)'; g.textAlign = 'left'; g.textBaseline = 'middle';
-    g.fillText(this.all ? `${CARDS.length} mèmes dans le jeu  •  tu en as ${owned}  •  aperçu`
-      : `${owned} / ${CARDS.length} mèmes  •  ${totalCards()} cartes  •  ${state.opened} boosters`, 26, P ? 138 : 112);
+    const nb = this.cards.length;
+    g.fillText(this.all ? `${nb} mèmes dans le jeu  •  tu en as ${owned}  •  aperçu`
+      : `${owned} / ${nb} mèmes  •  ${totalCards()} cartes  •  ${state.opened} boosters`, 26, P ? 138 : 112);
     const bw = P ? W - 48 : Math.min(560, W - 460), by = P ? 156 : 132;
     rr(g, 24, by, bw, 10, 5); g.fillStyle = 'rgba(255,255,255,.12)'; g.fill();
-    const prog = owned / CARDS.length * eoc(clamp(t / .8));
+    const prog = owned / nb * eoc(clamp(t / .8));
     if (prog > .01) {
       rr(g, 24, by, bw * prog, 10, 5);
       const pg = g.createLinearGradient(24, 0, 24 + bw, 0);
@@ -214,6 +231,16 @@ class Collection {
     }
     coinChip(g, W - 16, 16, true);
     this.sellAll.draw(g, t);
+    if (!this.all) { // lien discret
+      const h = this.codeHover;
+      g.font = font(600, 13); g.textAlign = 'right'; g.textBaseline = 'middle';
+      g.fillStyle = `rgba(255,255,255,${.28 + .4 * h})`;
+      g.fillText('insérer un code', L.codeX, L.codeY);
+      if (h > .05) {
+        const tw = g.measureText('insérer un code').width;
+        g.fillRect(L.codeX - tw, L.codeY + 9, tw, 1);
+      }
+    }
     // Bas
     const fg = g.createLinearGradient(0, H - L.foot - 20, 0, H);
     fg.addColorStop(0, 'rgba(15,17,20,0)'); fg.addColorStop(.4, 'rgba(15,17,20,.85)'); fg.addColorStop(1, 'rgba(15,17,20,.95)');

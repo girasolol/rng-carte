@@ -2,10 +2,16 @@
 // La sauvegarde (dans le navigateur) et la logique : tirage RNG, boosters, vente.
 
 const state = (() => {
-  const empty = { counts: {}, coins: 0, lastFree: 0, opened: 0, secretClaimed: false };
+  const empty = { counts: {}, coins: 0, lastFree: 0, opened: 0, codesUsed: [] };
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (raw) return Object.assign(empty, JSON.parse(raw));
+    if (raw) {
+      const s = Object.assign(empty, JSON.parse(raw));
+      if (!Array.isArray(s.codesUsed)) s.codesUsed = [];
+      if (s.secretClaimed && !s.codesUsed.includes('67')) s.codesUsed.push('67'); // ancienne sauvegarde
+      delete s.secretClaimed;
+      return s;
+    }
   } catch (e) { /* stockage indisponible */ }
   return empty;
 })();
@@ -14,6 +20,19 @@ function save() {
 }
 const count = id => state.counts[id] || 0;
 const uniqueOwned = () => CARDS.filter(c => count(c.id) > 0).length;
+/** Les cartes qu'on a le droit de voir : les divines seulement une fois débloquées */
+const visibleCards = () => CARDS.filter(c => !isSecret(c) || count(c.id) > 0);
+/** Résultat : { card } si ok, sinon { err: 'faux' | 'utilise' } */
+function redeemCode(raw) {
+  const code = String(raw).trim().toLowerCase(), id = CODES[code];
+  const card = id && CARDS.find(c => c.id === id);
+  if (!card) return { err: 'faux' };
+  if (state.codesUsed.includes(code)) return { err: 'utilise' };
+  state.codesUsed.push(code); // chaque code ne marche qu'une seule fois
+  state.counts[id] = count(id) + 1;
+  save();
+  return { card };
+}
 const totalCards = () => CARDS.reduce((s, c) => s + count(c.id), 0);
 // Boosters gratuits en stock : 1 de plus tous les COOLDOWN depuis state.lastFree, max MAX_FREE.
 const freeElapsed = () => {

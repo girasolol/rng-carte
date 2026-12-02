@@ -99,7 +99,7 @@ class Home {
     this.drawTitle(g);
     coinChip(g, 16, 16);
     g.font = font(800, 18);
-    const ct = `${uniqueOwned()} / ${CARDS.length} cartes`;
+    const ct = `${uniqueOwned()} / ${visibleCards().length} cartes`;
     const cw = g.measureText(ct).width + 36;
     rr(g, W - 16 - cw, 18, cw, 44, 22); g.fillStyle = PANEL; g.fill();
     g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,.18)'; g.stroke();
