@@ -182,7 +182,8 @@ function shell(g, x, y, s, full) {
 }
 /** Pastille « cartouches » : 3 douilles + recharge. Renvoie sa largeur. */
 function ammoChip(g, x, y, alignRight = false) {
-  const h = 48, sub = state.ammo < AMMO_MAX ? `recharge dans ${reloadLeft()}` : 'chargé !';
+  const h = 48, sub = state.ammoLock && state.ammo ? 'ce booster seulement !'
+    : state.ammo < AMMO_MAX ? `recharge dans ${reloadLeft()}` : 'chargé !';
   g.font = font(700, 13);
   const w = 30 + AMMO_MAX * 16 + 12 + g.measureText(sub).width + 18;
   if (alignRight) x -= w;

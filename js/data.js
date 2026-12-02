@@ -111,7 +111,7 @@ const GADGETS = [
   { id: 'autospin', name: 'Auto-Spin', price: 5000,
     desc: "Choisis une carte : les boosters s'ouvrent tout seuls tant que tu as des MemeCoins, jusqu'à ce qu'elle tombe." },
   { id: 'reroll', name: 'Fusil à Re-tirage', price: 10000, passive: true,
-    desc: "3 cartouches rechargées tous les 5 boosters. Pendant une ouverture, tire sur une carte retournée : elle disparaît et une autre est tirée au hasard." },
+    desc: "3 cartouches à utiliser dans UN booster : tire sur une carte retournée, elle est re-tirée au hasard. Dès le 1er tir, recharge en 5 boosters." },
 ];
 const GADGET_SLOTS = 3;         // emplacements affichés sur la page (les vides = « bientôt »)
 const AUTOSPIN_DELAY = 0.3;     // secondes entre 2 boosters en auto-spin

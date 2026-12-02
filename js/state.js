@@ -2,7 +2,7 @@
 // La sauvegarde (dans le navigateur) et la logique : tirage RNG, boosters, vente.
 
 const state = (() => {
-  const empty = { counts: {}, coins: 0, lastFree: 0, opened: 0, codesUsed: [], gadgets: [], ammo: 0, reload: 0 };
+  const empty = { counts: {}, coins: 0, lastFree: 0, opened: 0, codesUsed: [], gadgets: [], ammo: 0, reload: 0, ammoLock: 0 };
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (raw) {
@@ -92,7 +92,11 @@ function openBooster(kind) {
     res.push({ card, isNew: before === 0 });
   }
   state.opened++;
-  if (hasGadget('reroll') && ++state.reload >= RELOAD_EVERY) { state.reload = 0; state.ammo = AMMO_MAX; } // fusil rechargé
+  if (hasGadget('reroll')) {
+    // cartouches entamées au booster d'avant : celles qui restent sont perdues (la recharge a déjà commencé)
+    if (state.ammoLock) { state.ammo = 0; state.ammoLock = 0; }
+    if (state.ammo < AMMO_MAX && ++state.reload >= RELOAD_EVERY) { state.reload = 0; state.ammo = AMMO_MAX; } // fusil rechargé
+  }
   save();
   return res;
 }
@@ -171,6 +175,8 @@ function boosterChance(card) {
  *  Renvoie { card, isNew } comme openBooster, ou null s'il n'y a plus de cartouche. */
 function rerollCard(card) {
   if (!hasGadget('reroll') || state.ammo <= 0 || count(card.id) <= 0) return null;
+  // 1er tir : les cartouches ne valent plus que pour ce booster, et la recharge démarre
+  if (!state.ammoLock) { state.ammoLock = state.opened; state.reload = 0; }
   state.ammo--;
   state.counts[card.id]--;
   const nc = drawRandomCard(), before = count(nc.id);
