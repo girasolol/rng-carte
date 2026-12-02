@@ -18,7 +18,7 @@ class Home {
   /** Bouton CODES : si le code donne une carte, on l'ouvre comme un booster d'une seule carte. */
   askCode() {
     promptCode('Entre un code pour débloquer une récompense.',
-      (card, isNew) => game.go(new Opening([{ card, isNew }])),
+      (card, isNew) => game.go(new Opening([{ card, isNew }], { fromCode: true })),
       () => { this.flash = 1; this.parts.burst(this.L.px, this.L.py, THEME.goldLight, 120, 160, 700, 'star'); });
   }
   lay() {

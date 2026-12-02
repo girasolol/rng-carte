@@ -180,7 +180,7 @@ function boosterChance(card) {
 /** Fusil à re-tirage : la carte visée quitte la collection et une autre est tirée à sa place.
  *  Renvoie { card, isNew } comme openBooster, ou null s'il n'y a plus de cartouche. */
 function rerollCard(card) {
-  if (!hasGadget('reroll') || state.ammo <= 0 || count(card.id) <= 0) return null;
+  if (!hasGadget('reroll') || state.ammo <= 0 || count(card.id) <= 0 || isSecret(card)) return null; // jamais sur une carte de code
   // 1er tir : les cartouches ne valent plus que pour ce booster, et la recharge démarre
   if (!state.ammoLock) { state.ammoLock = state.opened; state.reload = 0; }
   state.ammo--;

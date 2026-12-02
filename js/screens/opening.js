@@ -4,10 +4,12 @@
 const TEAR = 1.9, DEAL = 2.0, STAGGER = .16, DEAL_DUR = .6, FLIP = .6;
 
 class Opening {
-  constructor(res) {
+  /** res = les cartes à révéler. fromCode = carte obtenue avec un code : pas de fusil ni de bouton TOUT RÉVÉLER */
+  constructor(res, { fromCode = false } = {}) {
+    this.fromCode = fromCode;
     this.t = 0; this.parts = new Particles(); this.popups = [];
     this.slots = res.map(d => ({ d, flip: -1, done: false, hover: 0, aim: 0, spk: 0, sold: false, soldT: 0, x: 0, y: 0 }));
-    this.gun = hasGadget('reroll'); // fusil à re-tirage
+    this.gun = hasGadget('reroll') && !fromCode; // fusil à re-tirage (jamais sur une carte de code)
     this.best = res.reduce((b, d) => rank(d.card.r) > rank(b) ? d.card.r : b, 'COMMUN');
     this.torn = false; this.flash = 0; this.shake = 0; this.leak = 0; this.L = {};
     this.reveal = new Btn('TOUT RÉVÉLER', ...BTN.alt, () => this.revealAll());
@@ -54,7 +56,7 @@ class Opening {
   sellableDups() { return this.slots.filter(s => !s.d.isNew && !s.sold && canSell(s.d.card) && count(s.d.card.id) > 1); }
   has(s, x, y) { return Math.abs(x - s.x) < this.L.cw / 2 && Math.abs(y - s.y) < this.L.ch / 2; }
   /** Carte retournée (animation finie), pas vendue, et il reste une cartouche */
-  canShoot(s) { return this.gun && state.ammo > 0 && s.done && !s.sold && this.t >= s.flip + FLIP; }
+  canShoot(s) { return this.gun && state.ammo > 0 && !isSecret(s.d.card) && s.done && !s.sold && this.t >= s.flip + FLIP; }
   shoot(s) {
     const res = rerollCard(s.d.card);
     if (!res) return;
@@ -95,7 +97,7 @@ class Opening {
       }
     });
     const done = this.allDone();
-    this.reveal.show(this.landed(this.slots.length - 1) && anyHidden);
+    this.reveal.show(!this.fromCode && this.landed(this.slots.length - 1) && anyHidden);
     this.cont.show(done); this.coll.show(done);
     const dups = this.sellableDups();
     this.sell.show(done && dups.length > 0);
@@ -182,7 +184,8 @@ class Opening {
     for (const p of this.popups) this.drawPopup(g, p);
     let head = null;
     if (!this.torn) head = 'Ça tremble...';
-    else if (this.reveal.visible) head = L.P ? 'Touche une carte pour la retourner' : 'Clique sur une carte pour la retourner';
+    else if (this.reveal.visible || (this.fromCode && this.slots.some(s => s.flip < 0) && this.landed(0)))
+      head = L.P ? 'Touche une carte pour la retourner' : 'Clique sur une carte pour la retourner';
     else if (this.allDone()) head = this.gun && state.ammo > 0 && this.slots.some(s => this.canShoot(s))
       ? (L.P ? 'Touche une carte pour la re-tirer !' : 'Tire sur une carte pour la re-tirer !') : 'Booster terminé !';
     if (head) {
