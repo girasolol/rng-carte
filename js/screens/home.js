@@ -12,16 +12,19 @@ class Home {
     this.gadgets = new Btn('GADGETS', ...BTN.alt, () => game.go(new Gadgets()));
     this.bossBtn = new Btn('BOSS', ...BTN.alt, () => game.go(new Boss()));
     this.codes = new Btn('CODES', ...BTN.alt, () => this.askCode());
-    this.btns = [this.main, this.coll, this.market, this.gadgets, this.bossBtn, this.codes];
+    this.advent = new Btn('AVENT', [214, 60, 66], [110, 22, 30], () => game.go(new Advent()));
+    this.pass = new Btn('PASS', [140, 96, 220], [62, 34, 120], () => game.go(new Pass()));
+    this.btns = [this.main, this.coll, this.market, this.gadgets, this.bossBtn, this.codes, this.advent, this.pass];
+    this.snowT = 0;
     this.tilt = 0; this.pulseT = 0;
     // cartes qui flottent doucement dans le fond
     this.floaters = Array.from({ length: 7 }, (_, i) => ({ x: Math.random(), y: Math.random(), z: .4 + Math.random() * .6,
       rot: Math.random() * 6.28, spin: (Math.random() - .5) * .4, ph: i * 1.7 }));
   }
-  /** Bouton CODES : si le code donne une carte, on l'ouvre comme un booster d'une seule carte. */
+  /** Bouton CODES : si le code donne une carte, elle a droit à sa propre animation (js/screens/codereveal.js). */
   askCode() {
     promptCode('Entre un code pour débloquer une récompense.',
-      (card, isNew) => game.go(new Opening([{ card, isNew }], { fromCode: true })),
+      (card, isNew) => game.go(new CodeReveal(card, isNew)),
       () => {
         this.parts.burst(this.L.px, this.L.py, THEME.goldLight, 120, 160, 700, 'star');
         this.parts.burst(this.L.px, this.L.py, null, 60, 200, 800, 'spark');
@@ -35,7 +38,7 @@ class Home {
     L.pw = L.ph * .7;
     L.px = W / 2;
     L.py = P ? H * .435 : H * .5;
-    L.titleY = P ? 150 : 108;
+    L.titleY = P ? 166 : 108;
     L.statusY = L.py + L.ph / 2 + (P ? 52 : 46);
     if (P) {
       const bw = Math.min(460, W - 60);
@@ -51,15 +54,17 @@ class Home {
       this.main.set(x, H - 96, mw, 60); x += mw + gap;
       for (const b of [this.coll, this.market, this.gadgets, this.bossBtn]) { b.set(x, H - 96, ow, 60); x += ow + gap; }
     }
-    if (P) this.codes.set(W / 2 - 56, 20, 112, 44); // portrait : en haut au milieu
-    else this.codes.set(16, 74, 124, 38);
-    const r = freeReady();
-    this.main.text = r ? `OUVRIR (GRATUIT x${freeCount()})` : 'ACHETER';
-    this.main.price = r ? 0 : BOOSTER_PRICE;
-    this.main.enabled = r || canPay(BOOSTER_PRICE);
+    if (P) { // portrait : une rangée de petits boutons sous les compteurs
+      const bw = Math.min(150, (W - 56) / 3);
+      [this.codes, this.advent, this.pass].forEach((b, i) => b.set(W / 2 + (i - 1) * (bw + 12) - bw / 2, 76, bw, 42));
+    } else [this.codes, this.advent, this.pass].forEach((b, i) => b.set(16, 74 + i * 48, 124, 38));
+    const r = freeReady(), bonus = state.bonus || 0;
+    this.main.text = r ? `OUVRIR (GRATUIT x${freeCount()})` : bonus ? `OUVRIR (BONUS x${bonus})` : 'ACHETER';
+    this.main.price = r || bonus ? 0 : BOOSTER_PRICE;
+    this.main.enabled = r || bonus > 0 || canPay(BOOSTER_PRICE);
   }
   open(kind) {
-    kind = kind || (freeReady() ? 'free' : 'buy');
+    kind = kind || (freeReady() ? 'free' : state.bonus > 0 ? 'bonus' : 'buy');
     const res = openBooster(kind);
     if (!res) { SFX.play('error'); game.toast('Pas assez de MemeCoins ! Vends des doublons.', GOLD_L); return; }
     const L = this.L;
@@ -85,6 +90,10 @@ class Home {
       if (this.pulseT > 2.4) { this.pulseT = 0; FX.ring(L.px, L.py, THEME.gold, L.ph * .95, 1.1, 5); }
     }
     for (const f of this.floaters) { f.y -= dt * .012 * f.z; f.rot += f.spin * dt; if (f.y < -.15) { f.y = 1.15; f.x = Math.random(); } }
+    if (isDecember()) { // il neige en décembre !
+      this.snowT += dt;
+      while (this.snowT > .06) { this.snowT -= .06; this.parts.emit(Math.random() * W, -10, 0, 30 + Math.random() * 40, null, 'snow'); }
+    }
     this.packHover = approach(this.packHover, over ? 1 : 0, 8, dt);
     // Inclinaison 3D : suit la souris, sinon se balance doucement
     const tt = ptr.mouse && ptr.x > -900 ? clamp((ptr.x - L.px) / (L.pw * 1.6), -1, 1) : Math.sin(this.t * .8) * .5;
@@ -244,12 +253,11 @@ class Home {
       }
     }
     for (const b of this.btns) b.draw(g, t);
-    if (!bossWon() && bossTriesLeft() > 0) { // pastille rouge : un boss t'attend
-      const b = this.bossBtn, p = 1 + .15 * Math.sin(t * 5);
-      radialGlow(g, b.x + b.w - 12, b.y + 8, 18 * p, a => `rgba(255,70,70,${a})`, .6);
-      g.beginPath(); g.arc(b.x + b.w - 12, b.y + 8, 8 * p, 0, Math.PI * 2); g.fillStyle = '#FF4B4B'; g.fill();
-      g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
-    }
+    // pastilles rouges : quelque chose t'attend
+    if (!bossWon() && bossTriesLeft() > 0) notifDot(g, this.bossBtn, t);
+    if (adventReady()) notifDot(g, this.advent, t);
+    if (passClaimable() + questsReady() > 0) notifDot(g, this.pass, t, passClaimable() + questsReady());
+    if (printerStock() >= PRINTER_RATE || (hasGadget('press') && pressLeft() <= 0)) notifDot(g, this.gadgets, t);
   }
   /** Anneau incliné autour du paquet, avec des points de lumière. front = moitié de devant, sinon celle de derrière */
   drawOrbit(g, cy, front) {
@@ -282,5 +290,17 @@ class Home {
     else if (k === 'm' || k === 'M') game.go(new Market());
     else if (k === 'b' || k === 'B') game.go(new Boss());
     else if (k === 'g' || k === 'G') game.go(new Gadgets());
+    else if (k === 'a' || k === 'A') game.go(new Advent());
+    else if (k === 'p' || k === 'P') game.go(new Pass());
   }
+}
+
+/** Pastille rouge en haut à droite d'un bouton (avec un nombre si n > 0) */
+function notifDot(g, b, t, n = 0) {
+  if (!b.visible) return;
+  const p = 1 + .15 * Math.sin(t * 5), x = b.x + b.w - 10, y = b.y + 6, r = (n ? 11 : 8) * p;
+  radialGlow(g, x, y, r * 2.2, a => `rgba(255,70,70,${a})`, .6);
+  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = '#FF4B4B'; g.fill();
+  g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
+  if (n) { g.font = font(800, 13); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n > 9 ? '9+' : String(n), x, y + 1); }
 }

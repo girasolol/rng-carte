@@ -126,6 +126,17 @@ const GADGETS = [
     desc: "3 cartouches à utiliser dans UN booster : tire sur une carte retournée, elle est re-tirée au hasard. Dès le 1er tir, recharge en 5 boosters." },
   { id: 'roulette', name: 'Roulette Russe', price: 5000, passive: true,
     desc: "À utiliser pendant un combat de boss, 1 fois par combat. 1 chance sur 2 : le boss perd un gros tiers de ses PV… ou toute ton équipe se prend une balle." },
+  // --- Les gros gadgets : très chers, mais complètement abusés ---
+  { id: 'printer', name: 'Imprimante à MemeCoins', price: 25000, passive: true,
+    desc: "Imprime des MemeCoins toute seule, même quand le jeu est fermé : 1 200 par heure (8 h de stock max). Pense à récolter !" },
+  { id: 'shield', name: 'Armure Sigma', price: 35000, passive: true,
+    desc: "Combat de boss : ton équipe prend 25 % de dégâts en moins, et tu as 1 essai de plus contre chaque boss." },
+  { id: 'clover', name: 'Trèfle à 67 Feuilles', price: 45000, passive: true,
+    desc: "Les cartes Épiques, Légendaires et Mythiques tombent 1,6 fois plus souvent dans tous tes boosters. Pour toujours." },
+  { id: 'press', name: 'Presse Dorée', price: 60000,
+    desc: "Toutes les 2 h : un Booster Doré gratuit. 3 cartes Épiques ou mieux, dont au moins une Légendaire." },
+  { id: 'crown', name: 'Couronne du Sigma', price: 150000, passive: true,
+    desc: "Le gadget ultime : tes ventes rapportent 2 fois plus et tu gagnes 2 fois plus d'XP dans le Sigma Pass." },
 ].sort((a, b) => a.price - b.price); // affichés du moins cher au plus cher
 const GADGET_SLOTS = 3;         // emplacements affichés sur la page (les vides = « bientôt »)
 const AUTOSPIN_DELAY = 0.3;     // secondes entre 2 boosters en auto-spin
@@ -133,6 +144,20 @@ const AMMO_MAX = 3;             // Fusil à re-tirage : cartouches max...
 const RELOAD_EVERY = 5;         // ... rechargées tous les 5 boosters ouverts
 const ROULETTE_BOSS_DMG = .35;  // Roulette russe : BANG sur le boss = 35 % de ses PV max...
 const ROULETTE_TEAM_DMG = .5;   // ... BANG sur l'équipe = chaque carte perd 50 % de ses PV max
+const PRINTER_RATE = 1200;      // Imprimante : MemeCoins par heure...
+const PRINTER_CAP = 8;          // ... stockés au maximum pendant 8 h
+const SHIELD_DMG = .75;         // Armure : dégâts reçus x 0,75...
+const SHIELD_TRIES = 1;         // ... et 1 essai de plus par boss
+const CLOVER_MUL = 1.6;         // Trèfle : chance d'Épique, Légendaire et Mythique x 1,6
+const PRESS_PERIOD = 2 * 60 * 60 * 1000; // Presse dorée : 1 Booster Doré toutes les 2 h
+const CROWN_SELL = 2, CROWN_XP = 2;      // Couronne : ventes x 2, XP du pass x 2
+
+// Boosters spéciaux (Presse dorée, calendrier de l'avent, Sigma Pass) : la rareté MINIMUM de chacune des 3 cartes
+const SPECIAL_PACKS = {
+  gold: { name: 'Booster Doré', min: ['EPIQUE', 'EPIQUE', 'LEGENDAIRE'], col: [255, 199, 44] },
+  myth: { name: 'Booster Mythique', min: ['LEGENDAIRE', 'LEGENDAIRE', 'MYTHIQUE'], col: [255, 59, 107] },
+  xmas: { name: 'Booster de Noël', min: ['EPIQUE', 'LEGENDAIRE', 'MYTHIQUE'], col: [230, 60, 70] },
+};
 
 // ----- Combat de boss (onglet BOSS) -----
 // Un nouveau boss toutes les 2 h, le même pour tout le monde. Le battre = gagner sa carte (comme un raid).
@@ -151,7 +176,58 @@ const HP_MUL = 3;                // PV d'une carte = DEF x puissance x HP_MUL
 //   boss Légendaire : 3 légendaires ≈ 92 % de victoire, 2 légendaires + 1 épique ≈ 43 % (le minimum), 1 légendaire + 2 épiques ≈ 9 %
 //   boss Mythique   : 3 mythiques ≈ 86 %, 2 mythiques + 1 légendaire ≈ 50 % (le minimum), 1 mythique + 2 légendaires ≈ 7 %
 //                     1 divine + 1 mythique + 1 légendaire ≈ 77 %, 1 divine + 2 légendaires ≈ 28 %
+// Combat dynamique : touche l'écran au bon moment (quand le cercle se referme sur la cible)
+const QTE_PERFECT = .09;         // marge pour un coup PARFAIT (secondes)
+const QTE_GOOD = .19;            // marge pour un coup BIEN
+const QTE_BONUS = { perfect: .4, good: .15 };   // dégâts en plus sur le boss
+const QTE_PARRY = { perfect: .6, good: .3 };    // dégâts en moins quand on pare une attaque du boss
+const ULT_GAIN = { perfect: .34, good: .14, parry: .2 }; // jauge d'ULTIME (pleine à 1)
+const ULT_MUL = 1.6;             // ULTIME : toutes les cartes encore debout frappent ensemble, x 1,6
 const BOSS_STATS = {
   LEGENDAIRE: { hp: 1700, atk: 1090 },
   MYTHIQUE: { hp: 3500, atk: 1300 },
 };
+
+// ----- Calendrier de l'avent (onglet AVENT, du 1er au 24 décembre) -----
+// Une case par jour. Récompenses possibles (on peut en mettre plusieurs dans une case) :
+//   coins = MemeCoins, boosters = boosters bonus, xp = XP du Sigma Pass, ammo = recharge le fusil, pack = booster spécial
+const ADVENT = [
+  { coins: 300 }, { boosters: 2 }, { xp: 200, coins: 200 }, { coins: 500 }, { pack: 'gold' }, { boosters: 3 },
+  { coins: 800, ammo: true }, { xp: 400 }, { boosters: 3, coins: 300 }, { pack: 'gold' }, { coins: 1200 }, { boosters: 4 },
+  { xp: 600, coins: 500 }, { coins: 1500, ammo: true }, { pack: 'gold' }, { boosters: 5 }, { coins: 2000 }, { xp: 800 },
+  { pack: 'myth' }, { coins: 3000 }, { boosters: 6, ammo: true }, { xp: 1200, coins: 1000 }, { coins: 5000 }, { pack: 'xmas', coins: 10000, xp: 1500 },
+];
+const ADVENT_CATCHUP = 750;      // prix pour ouvrir une case ratée (un jour passé)
+const ADVENT_XP = 100;           // XP du pass à chaque case ouverte
+// Série : ouvrir la case du jour plusieurs jours d'affilée = bonus
+const ADVENT_STREAK = { 3: 500, 7: 1500, 14: 4000, 24: 10000 };
+
+// ----- Sigma Pass (onglet PASS) : une saison = un mois -----
+// On gagne de l'XP en jouant. Chaque palier débloque une récompense gratuite, et une en plus avec le Pass Premium.
+const PASS_TIERS = 30;
+const passNeed = tier => 120 + tier * 25;   // XP pour passer du palier « tier » au suivant (de plus en plus long)
+const PASS_PREMIUM = 20000;                  // prix du Pass Premium (MemeCoins), pour la saison en cours
+// XP gagnée : par booster ouvert, + bonus selon la rareté de chaque carte (Commun ... Mythique)
+const XP_GAIN = { booster: 15, rarity: [0, 2, 6, 20, 50, 80], bossTry: 40, bossWin: 250, market: 30, sell: 2 };
+/** Récompenses du palier i (1 à 30) : [gratuite, premium] */
+function passRewards(i) {
+  const free = i % 10 === 0 ? { pack: i === 30 ? 'myth' : 'gold' } : i % 5 === 0 ? { boosters: 2 }
+    : i % 4 === 2 ? { ammo: true, coins: 150 + i * 20 } : { coins: 150 + i * 40 };
+  const prem = i === 30 ? { pack: 'myth', coins: 25000 } : i % 10 === 0 ? { pack: 'myth' } : i % 5 === 0 ? { pack: 'gold' }
+    : i % 3 === 0 ? { boosters: 3 } : i % 7 === 0 ? { ammo: true, coins: 1000 } : { coins: 500 + i * 100 };
+  return [free, prem];
+}
+// Missions du jour : 3 tirées au hasard chaque jour (les mêmes pour tout le monde), elles donnent de l'XP
+const QUESTS = [
+  { id: 'open3', ev: 'open', n: 3, xp: 120, txt: 'Ouvre 3 boosters' },
+  { id: 'open10', ev: 'open', n: 10, xp: 320, txt: 'Ouvre 10 boosters' },
+  { id: 'epic', ev: 'epic', n: 2, xp: 160, txt: 'Trouve 2 cartes Épiques ou mieux' },
+  { id: 'leg', ev: 'leg', n: 1, xp: 300, txt: 'Trouve une carte Légendaire ou mieux' },
+  { id: 'new', ev: 'new', n: 1, xp: 200, txt: 'Trouve une carte que tu n\'avais pas' },
+  { id: 'sell5', ev: 'sell', n: 5, xp: 120, txt: 'Vends 5 cartes' },
+  { id: 'boss', ev: 'boss', n: 1, xp: 200, txt: 'Affronte le boss' },
+  { id: 'perfect', ev: 'perfect', n: 3, xp: 220, txt: 'Fais 3 coups PARFAITS en combat' },
+  { id: 'market', ev: 'market', n: 1, xp: 150, txt: 'Achète une carte au Market' },
+  { id: 'advent', ev: 'advent', n: 1, xp: 150, txt: 'Ouvre une case du calendrier', december: true },
+];
+const QUEST_DAILY = 3;

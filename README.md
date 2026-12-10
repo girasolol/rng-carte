@@ -14,7 +14,8 @@ rng-meme-web/
 ├── images/                 Une image par carte (nom = id de la carte)
 └── js/
     ├── data.js             ⭐ Les cartes, les raretés, les prix  ← tu modifies surtout ici
-    ├── state.js            Sauvegarde + tirage RNG + vente
+    ├── state.js            Sauvegarde + tirage RNG + vente + combat de boss
+    ├── progress.js         Sigma Pass, missions du jour, calendrier de l'avent, gadgets « qui marchent avec le temps »
     ├── draw.js             Outils de dessin (couleurs, textes, halos)
     ├── audio.js            🔊 Bruitages + musique, fabriqués avec la Web Audio API
     ├── canvas.js           Taille de l'écran (portrait / paysage), chargement des images
@@ -28,8 +29,12 @@ rng-meme-web/
     │   ├── opening.js      Ouverture du booster
     │   ├── collection.js   Collection, zoom, vente et aperçu de toutes les cartes
     │   ├── market.js       Market : 3 cartes à acheter, nouvelles offres toutes les 12 h
-    │   ├── gadgets.js      Gadgets : améliorations à acheter une fois (bouton UTILISER)
-    │   └── autospin.js     Gadget Auto-Spin : boosters automatiques jusqu'à la carte choisie
+    │   ├── gadgets.js      Gadgets : améliorations à acheter une fois (liste qui défile)
+    │   ├── autospin.js     Gadget Auto-Spin : boosters automatiques jusqu'à la carte choisie
+    │   ├── boss.js         Combat de boss (coups parfaits, parades, combo, ULTIME)
+    │   ├── codereveal.js   Animation interactive unique pour chaque carte à code secret
+    │   ├── advent.js       Calendrier de l'avent (24 cases)
+    │   └── pass.js         Sigma Pass : 30 paliers gratuits / premium + missions
     └── main.js             Souris / doigt / clavier + boucle d'animation
 ```
 
@@ -46,10 +51,28 @@ rng-meme-web/
   son + musique → musique coupée → tout coupé. Le choix est gardé dans le navigateur.
 - **Bruitages** : la liste est dans `SOUNDS` (`js/audio.js`). On les joue avec `SFX.play('nom')`, par exemple `SFX.play('reveal', 3)`.
   Le volume de chacun se règle dans `GAIN`, les volumes généraux dans `SFX_VOL` et `MUSIC_VOL`.
-- **Musique** : 2 morceaux dans `SONGS` : `calm` (menus) et `boss` (combat). Chaque mesure est découpée en 16 pas, et `step()` joue les notes d'un pas.
+- **Musique** : 3 morceaux dans `SONGS` : `calm` (menus), `boss` (combat) et `xmas` (Jingle Bells, dans le calendrier). Chaque mesure est découpée en 16 pas, et `step()` joue les notes d'un pas.
 - **Effets** (`js/fx.js`) : `FX.shake(.5)` secoue l'écran, `FX.ring(x, y, couleur)` fait une onde de choc, `FX.flash(couleur)`,
   `FX.slowmo(.3, .6)` met le jeu au ralenti, `FX.hurt(.8)` rougit les bords, `BG.pulse(couleur)` et `BG.mood(couleur)` changent la lumière du fond.
 - Plus une carte est rare, plus sa révélation est folle : Légendaire et plus = colonne de lumière + bannière, Mythique et Divin = ralenti en plus.
+
+## Les nouveautés de Noël 🎄
+
+- **Calendrier de l'avent** (bouton AVENT, touche **A**) : une case par jour du 1er au 24 décembre (MemeCoins, boosters, XP,
+  cartouches, boosters spéciaux… et le **Booster de Noël** le 24). Une case ratée se rattrape pour `ADVENT_CATCHUP` MemeCoins.
+  Ouvrir plusieurs jours d'affilée donne des bonus (`ADVENT_STREAK`). Les récompenses sont dans `ADVENT` (`data.js`).
+- **Sigma Pass** (bouton PASS, touche **P**) : on gagne de l'XP en ouvrant des boosters (plus si la carte est rare), en combattant,
+  au Market, en vendant… 30 paliers avec une récompense gratuite et une premium (Pass Premium : `PASS_PREMIUM` MemeCoins).
+  Onglet **MISSIONS** : 3 missions par jour (`QUESTS`), elles changent à minuit.
+- **Nouveaux gadgets (chers mais OP)** : Imprimante à MemeCoins (gagne des pièces même quand tu ne joues pas),
+  Armure Sigma (−25 % de dégâts + 1 essai de boss), Trèfle à 67 Feuilles (cartes rares ×1,6), Presse Dorée
+  (un Booster Doré gratuit toutes les 2 h) et la Couronne du Sigma (ventes ×2 et XP ×2).
+- **Cartes à code secret** : chacune a sa propre animation où il faut participer (charger le ki en tapant, frotter le miroir,
+  écarter les nuages…). On peut la revoir depuis la collection (bouton REVOIR L'ANIMATION).
+- **Combats plus dynamiques** : un cercle se referme sur la cible, touche l'écran (ou ESPACE) au bon moment pour un
+  **coup parfait** (dégâts en plus) ou une **parade** (tes cartes récupèrent des PV). Ça remplit la jauge **ULTIME** :
+  toute l'équipe frappe en même temps. Le boss passe en **phase 2** sous 50 % de PV. Bouton x1 / x3 pour accélérer.
+  Les réglages sont `QTE_*`, `ULT_*` dans `data.js`.
 
 ## Ajouter un mème
 

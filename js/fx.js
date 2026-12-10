@@ -34,12 +34,9 @@ const FX = {
     this.ox = s * 30 * (Math.sin(t * 47.3) * .6 + Math.sin(t * 91.7 + 1.3) * .4);
     this.oy = s * 30 * (Math.sin(t * 53.9 + 2.1) * .6 + Math.sin(t * 83.1 + .4) * .4);
     this.rot = s * .04 * Math.sin(t * 39.7 + 3.3);
-    for (const r of this.rings) r.t += dt;
-    this.rings = this.rings.filter(r => r.t < r.dur);
-    for (const f of this.flashes) f.t += dt;
-    this.flashes = this.flashes.filter(f => f.t < f.dur);
-    for (const r of this.ripples) r.t += dt;
-    this.ripples = this.ripples.filter(r => r.t < .45);
+    tick(this.rings, dt, r => r.dur);
+    tick(this.flashes, dt, f => f.dur);
+    tick(this.ripples, dt, () => .45);
     this.hurtA = Math.max(0, this.hurtA - dt * 1.3);
     return dt * k;
   },
@@ -161,4 +158,11 @@ function moteSprite(k, col) {
     gr.addColorStop(0, rgb(col, .9)); gr.addColorStop(.35, rgb(col, .35)); gr.addColorStop(1, rgb(col, 0));
     gg.fillStyle = gr; gg.fillRect(0, 0, 64, 64);
   });
+}
+
+/** Avance le temps de chaque élément et enlève ceux qui sont finis, sans recréer de tableau (moins de travail pour le ramasse-miettes) */
+function tick(arr, dt, dur) {
+  let n = 0;
+  for (const o of arr) { o.t += dt; if (o.t < dur(o)) arr[n++] = o; }
+  arr.length = n;
 }

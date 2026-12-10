@@ -21,8 +21,9 @@ const game = {
       this.fade += dt / FADE;
       if (this.fade >= 1) {
         this.fade = 1; this.screen = this.next; this.next = null; this.fd = -1;
+        if (!(this.screen instanceof Opening)) flushMsgs();
         BG.mood(null);
-        Music.mood(this.screen instanceof Boss ? 'boss' : 'calm');
+        Music.mood(this.screen instanceof Boss ? 'boss' : this.screen instanceof Advent ? 'xmas' : this.screen instanceof CodeReveal ? 'hush' : 'calm');
       }
     } else if (this.fd === -1) { this.fade -= dt / FADE; if (this.fade <= 0) { this.fade = 0; this.fd = 0; } }
     this.screen.update(sdt);
@@ -51,6 +52,7 @@ const game = {
     const S = this.sound, c = this.chipBox;
     if (c && c.right && H > W * 1.1) { S.x = c.x + c.w - S.r; S.y = c.y + c.h + 10 + S.r; } // portrait : sous la pastille
     else if (c) { S.x = c.right ? c.x - 12 - S.r : c.x + c.w + 12 + S.r; S.y = c.y + c.h / 2; }
+    else { S.x = W - 16 - S.r; S.y = 16 + S.r; } // écran sans pastille (animations des codes) : en haut à droite
     const over = Math.hypot(ptr.x - S.x, ptr.y - S.y) < S.r + 4;
     S.hover = approach(S.hover, over ? 1 : 0, 12, dt);
     S.pop = Math.max(0, S.pop - dt * 4);
@@ -61,6 +63,7 @@ const game = {
     BG.draw(g, this.t);
     g.save();
     FX.apply(g);
+    this.chipBox = null; // l'écran la redonne s'il dessine la pastille des MemeCoins
     this.screen.draw(g);
     FX.drawRings(g);
     g.restore();
@@ -180,7 +183,6 @@ const game = {
   /** Bouton rond du son : haut-parleur (+ note de musique), barré quand c'est coupé */
   drawSound(g) {
     const S = this.sound, m = Sound.mode, t = this.t;
-    if (!this.chipBox) return;
     const sc = 1 + .08 * S.hover + .25 * eob(1 - S.pop) * S.pop;
     g.save();
     g.translate(S.x, S.y); g.scale(sc, sc);

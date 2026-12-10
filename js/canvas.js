@@ -26,8 +26,10 @@ function cached(key, w, h, draw) {
   const res = SC * DPR * 1.3;
   const k = key + '|' + Math.round(w) + '|' + res.toFixed(2);
   let c = CACHE.get(k);
-  if (!c) {
-    if (CACHE.size > 90) CACHE.clear();
+  if (c) { CACHE.delete(k); CACHE.set(k, c); } // on la remet à la fin : la plus récente
+  else {
+    // trop d'images en mémoire : on jette seulement les plus anciennes (avant on vidait tout d'un coup → saccades)
+    while (CACHE.size >= 160) CACHE.delete(CACHE.keys().next().value);
     c = document.createElement('canvas');
     c.width = Math.max(1, Math.ceil(w * res));
     c.height = Math.max(1, Math.ceil(h * res));

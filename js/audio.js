@@ -262,6 +262,80 @@ const SOUNDS = {
     v.kick(0, .5); v.kick(.39, .5); v.boom(.75, .5);
     v.shimmer(.8, 1.4, 18);
   },
+  // Combat dynamique : coups au bon moment, parade, combo, ULTIME
+  perfect: v => { v.tone(0, { type: 'triangle', f: nf(88), dur: .25, vol: .1, verb: .4 }); v.tone(.05, { type: 'triangle', f: nf(95), dur: .4, vol: .09, verb: .5 }); v.shimmer(.05, .3, 5, .03); },
+  good: v => v.tone(0, { type: 'triangle', f: nf(84), dur: .22, vol: .09, verb: .3 }),
+  miss: v => v.tone(0, { type: 'triangle', f: 180, to: 110, dur: .16, vol: .1 }),
+  parry: v => {
+    v.tone(0, { type: 'square', f: 1250, dur: .25, vol: .05, lp: 5000, verb: .5 }); v.tone(0, { type: 'square', f: 1710, dur: .3, vol: .04, lp: 5000, verb: .5 });
+    v.noise(0, { type: 'highpass', f: 3000, dur: .12, vol: .2 });
+  },
+  combo: (v, i = 1) => v.tone(0, { type: 'square', f: nf(72 + Math.min(i, 12) * 2), dur: .12, vol: .035, lp: 3000, verb: .3 }),
+  ultCharge: v => {
+    v.tone(0, { type: 'sawtooth', f: 70, to: 900, dur: 1.4, a: 1.2, vol: .08, lp: 400, lpTo: 6000, q: 5 });
+    v.noise(0, { f: 300, to: 7000, q: 2, dur: 1.4, a: 1.3, vol: .14 });
+    v.shimmer(.6, .8, 14, .03);
+  },
+  phase: v => { SOUNDS.roar(v); v.boom(.1, .5); },
+  // Animations des cartes à code
+  kiTap: (v, p = 0) => {
+    v.tone(0, { type: 'sawtooth', f: 90 + p * 500, to: 140 + p * 700, dur: .12, vol: .06, lp: 900 + p * 3000 });
+    v.noise(0, { f: 400 + p * 2500, q: 1.5, dur: .08, vol: .08 });
+  },
+  kiBlast: v => {
+    v.noise(0, { f: 200, to: 9000, q: 1, dur: .5, a: .45, vol: .2 });
+    v.boom(.5, .9);
+    v.tone(.5, { type: 'sawtooth', f: 60, to: 30, dur: 1.6, vol: .12, lp: 1500 });
+    v.noise(.5, { type: 'lowpass', f: 6000, to: 200, dur: 1.8, vol: .35, verb: .5 });
+    v.shimmer(.6, 1.2, 20, .04);
+  },
+  engine: (v, dur = 2) => {
+    v.tone(0, { type: 'sawtooth', f: 48, to: 70, dur, a: .2, hold: dur * .6, vol: .1, lp: 400, vib: 60 });
+    v.tone(0, { type: 'square', f: 24, to: 35, dur, a: .2, hold: dur * .6, vol: .06, lp: 250 });
+    for (let t = 0; t < dur; t += .09) v.noise(t, { type: 'lowpass', f: 300, dur: .06, vol: .07 });
+  },
+  honk: v => { v.tone(0, { type: 'square', f: 392, dur: .16, vol: .06, lp: 1600 }); v.tone(.2, { type: 'square', f: 330, dur: .22, vol: .06, lp: 1600 }); },
+  rub: v => v.noise(0, { f: 2400 + Math.random() * 1800, q: 7, dur: .07, vol: .07 }),
+  heart: v => v.tone(0, { f: nf(84 + Math.floor(Math.random() * 5)), to: nf(91), dur: .14, vol: .04, verb: .4 }),
+  shatter: v => {
+    for (let i = 0; i < 14; i++) {
+      v.noise(i * .025 + Math.random() * .02, { type: 'highpass', f: 3000 + Math.random() * 5000, dur: .08, vol: .14 });
+      v.tone(i * .03, { f: 2500 + Math.random() * 3500, dur: .3, vol: .015, verb: .5 });
+    }
+    v.boom(0, .4);
+  },
+  choir: (v, p = 1) => { // « Aaaah » céleste
+    for (const m of [60, 64, 67, 72, 76]) {
+      v.tone(0, { type: 'sawtooth', f: nf(m), dur: 2.6, a: .6, hold: .8, vol: .022 * p, lp: 1100, verb: .8, vib: 14, det: -6 });
+      v.tone(0, { type: 'sawtooth', f: nf(m), dur: 2.6, a: .6, hold: .8, vol: .022 * p, lp: 1100, verb: .8, vib: 14, det: 6 });
+    }
+  },
+  plop: v => { v.tone(0, { f: 1100, to: 320, dur: .13, vol: .07 }); v.noise(0, { type: 'lowpass', f: 800, dur: .06, vol: .05 }); },
+  thunder: v => { v.noise(0, { type: 'lowpass', f: 500, to: 70, dur: 2, a: .05, vol: .45, verb: .6 }); v.tone(0, { f: 60, to: 30, dur: 1.2, vol: .2 }); },
+  wings: v => { for (let i = 0; i < 5; i++) v.noise(i * .07, { f: 900, q: 1, dur: .05, vol: .08 }); },
+  // Calendrier, pass, gadgets
+  door: v => {
+    v.noise(0, { f: 500, to: 1300, q: 9, dur: .4, a: .1, vol: .1 });
+    v.tone(0, { type: 'triangle', f: 160, to: 90, dur: .1, vol: .1 });
+    SOUNDS.jingle(v);
+  },
+  jingle: v => { // grelots
+    for (let i = 0; i < 9; i++) {
+      v.noise(.05 + i * .045, { type: 'highpass', f: 6500, dur: .06, vol: .05 });
+      v.tone(.05 + i * .045, { f: nf(96 + Math.floor(Math.random() * 7)), dur: .14, vol: .018, verb: .3 });
+    }
+  },
+  gift: v => { [72, 76, 79, 84, 88].forEach((n, i) => v.tone(i * .06, { type: 'triangle', f: nf(n), dur: .5, vol: .07, verb: .5 })); v.shimmer(.2, .6, 10, .03); },
+  levelup: v => {
+    [67, 72, 76, 79, 84].forEach((n, i) => v.tone(i * .07, { type: 'square', f: nf(n), dur: .2, vol: .035, lp: 3500, verb: .4 }));
+    v.tone(.35, { type: 'triangle', f: nf(88), dur: .8, vol: .07, verb: .6 });
+    v.shimmer(.35, .7, 12, .03);
+  },
+  claim: v => { SOUNDS.cash(v); v.tone(.15, { type: 'triangle', f: nf(91), dur: .5, vol: .06, verb: .5 }); },
+  printer: v => {
+    for (let i = 0; i < 6; i++) v.noise(i * .06, { type: 'bandpass', f: 1800, q: 4, dur: .03, vol: .1 });
+    v.tone(.36, { type: 'triangle', f: nf(84), dur: .2, vol: .05 });
+  },
   defeat: v => {
     [[67, 0], [66, .3], [65, .6], [64, .95]].forEach(([n, at], i) => v.tone(at, { type: 'triangle', f: nf(n), to: i === 3 ? nf(n - 2) : 0, dur: i === 3 ? 1.2 : .32, vol: .1, verb: .4, vib: i === 3 ? 25 : 0 }));
     v.tone(0, { type: 'sawtooth', f: nf(43), dur: 2, a: .2, vol: .04, lp: 500 });
@@ -269,9 +343,10 @@ const SOUNDS = {
 };
 // Volume de chaque bruitage (1 = normal) : pour équilibrer les petits sons d'interface avec la musique
 const GAIN = { click: 2.2, back: 2, hover: 1.6, coin: 2.2, cash: 1.7, toast: 1.6, tick: 1.8, toggle: 1.8, error: 1.8, charge: 1.9,
-  flip: 1.6, deal: 1.6, land: 1.6, buy: 1.5, stamp: 1.4, boom: 1.6, hit: 1.4, ko: 1.5, aoe: 1.4, sparkle: 1.5, appear: 1.5 };
+  flip: 1.6, deal: 1.6, land: 1.6, buy: 1.5, stamp: 1.4, boom: 1.6, hit: 1.4, ko: 1.5, aoe: 1.4, sparkle: 1.5, appear: 1.5,
+  perfect: 1.6, good: 1.6, miss: 1.6, combo: 1.6, rub: 1.5, heart: 1.6, plop: 1.6, door: 1.5, jingle: 1.5, gift: 1.4, printer: 1.6 };
 // Délai minimum entre 2 fois le même bruitage (évite le « mitraillage »)
-const SPAM = { hover: .05, coin: .028, tick: .06, sparkle: .08, land: .04, toast: .1, error: .12 };
+const SPAM = { hover: .05, coin: .028, tick: .06, sparkle: .08, land: .04, toast: .1, error: .12, rub: .07, heart: .06, kiTap: .03, plop: .08 };
 
 const SFX = {
   last: {},
@@ -347,6 +422,37 @@ const SONGS = {
     },
   },
 };
+
+// Musique de Noël (calendrier de l'avent) : « Jingle Bells » (1857, libre de droits), version grelots
+const JINGLE = (() => {
+  // [note, durée en pas de 1/16] ; 4 pas = une noire
+  const E = 76, G = 79, C = 72, D = 74, F = 77, q = 4, h = 8, w = 16;
+  const a = [[E, q], [E, q], [E, h], [E, q], [E, q], [E, h], [E, q], [G, q], [C, 6], [D, 2], [E, w]];
+  const b1 = [[F, q], [F, q], [F, 6], [F, 2], [F, q], [E, q], [E, q], [E, 2], [E, 2], [E, q], [D, q], [D, q], [E, q], [D, h], [G, h]];
+  const b2 = [[F, q], [F, q], [F, q], [F, q], [F, q], [E, q], [E, q], [E, 2], [E, 2], [G, q], [G, q], [F, q], [D, q], [C, w]];
+  const notes = {};
+  let i = 0;
+  for (const [n, d] of [...a, ...b1, ...a, ...b2]) { notes[i] = [n, d]; i += d; }
+  return notes;
+})();
+SONGS.xmas = {
+  bpm: 150,
+  chords: [48, 48, 48, 48, 53, 48, 50, 43, 48, 48, 48, 48, 53, 48, 43, 48], // basse de chaque mesure
+  step(v, i) {
+    const s = i % 256, bar = Math.floor(s / 16), b = s % 16, root = this.chords[bar], st = 60 / this.bpm / 4;
+    const m = JINGLE[s];
+    if (m) {
+      v.tone(0, { type: 'square', f: nf(m[0]), dur: m[1] * st * .9, vol: .03, lp: 2800, verb: .35 });
+      v.tone(0, { f: nf(m[0] + 12), dur: m[1] * st, vol: .02, verb: .4 });
+    }
+    if (b % 4 === 0) v.tone(0, { type: 'triangle', f: nf(b % 8 === 0 ? root : root + 7), dur: st * 3, vol: .1, lp: 600 }); // « oom-pah »
+    if (b % 8 === 4) for (const n of [4, 7, 12]) v.tone(0, { type: 'triangle', f: nf(root + 12 + n), dur: st * 2, vol: .016, verb: .3 });
+    if (b % 2 === 0) v.noise(0, { type: 'highpass', f: 7000, dur: .05, vol: b % 4 === 2 ? .03 : .018 }); // grelots
+    if (b === 0 || b === 8) v.kick(0, .16, 110);
+  },
+};
+// Silence (pendant les animations des cartes à code : les bruitages prennent toute la place)
+SONGS.hush = { bpm: 240, step() {} };
 
 const Music = {
   cur: 'calm', want: 'calm', step: 0, time: 0, timer: null,

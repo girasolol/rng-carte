@@ -2,7 +2,7 @@
 // La sauvegarde (dans le navigateur) et la logique : tirage RNG, boosters, vente.
 
 const state = (() => {
-  const empty = { counts: {}, coins: 0, lastFree: 0, opened: 0, codesUsed: [], gadgets: [], ammo: 0, reload: 0, ammoLock: 0 };
+  const empty = { counts: {}, coins: 0, lastFree: 0, opened: 0, codesUsed: [], gadgets: [], ammo: 0, reload: 0, ammoLock: 0, bonus: 0 };
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (raw) {
@@ -68,21 +68,26 @@ const freeReady = () => freeCount() > 0;
 const fmtTime = ms => { const s = Math.ceil(ms / 1000); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 const fmtNum = n => Math.round(n).toLocaleString('fr-CH');
 
-function rollRarity() {
-  let roll = Math.random() * ORDER.reduce((s, k) => s + RAR[k].rate, 0);
-  for (const k of ORDER) { roll -= RAR[k].rate; if (roll < 0) return k; }
-  return 'COMMUN';
+/** Chance d'une rareté dans un booster (le Trèfle à 67 feuilles booste Épique, Légendaire et Mythique) */
+const rarityRate = k => RAR[k].rate * (hasGadget('clover') && rank(k) >= 2 ? CLOVER_MUL : 1);
+/** Tire une rareté au hasard. min = rareté minimum (boosters spéciaux) */
+function rollRarity(min = 'COMMUN') {
+  const pool = ORDER.filter(k => rank(k) >= rank(min) && rarityRate(k) > 0);
+  let roll = Math.random() * pool.reduce((s, k) => s + rarityRate(k), 0);
+  for (const k of pool) { roll -= rarityRate(k); if (roll < 0) return k; }
+  return pool[pool.length - 1] || 'COMMUN';
 }
-function drawRandomCard() {
-  let i = rank(rollRarity());
+function drawRandomCard(min) {
+  let i = rank(rollRarity(min));
   let pool = [];
   while (i >= 0) { pool = CARDS.filter(c => c.r === ORDER[i]); if (pool.length) break; i--; }
   if (!pool.length) pool = CARDS;
   return pool[Math.floor(Math.random() * pool.length)];
 }
-/** kind : 'free' (stock gratuit) ou 'buy' (MemeCoins) */
+/** kind : 'free' (stock gratuit), 'bonus' (boosters gagnés au calendrier / au pass) ou 'buy' (MemeCoins) */
 function openBooster(kind) {
-  if (kind !== 'free' && kind !== 'buy') return null;
+  if (kind !== 'free' && kind !== 'buy' && kind !== 'bonus') return null;
+  if (kind === 'bonus') { if (!(state.bonus > 0)) return null; state.bonus--; }
   if (kind === 'free') {
     if (!freeReady()) return null;
     // stock plein : le minuteur repart de zéro maintenant ; sinon on retire juste un booster du stock
@@ -91,34 +96,59 @@ function openBooster(kind) {
   }
   if (kind === 'buy' && !pay(BOOSTER_PRICE)) return null;
   const res = [];
-  for (let i = 0; i < PER_BOOSTER; i++) {
-    const card = drawRandomCard();
-    const before = count(card.id);
-    state.counts[card.id] = before + 1;
-    res.push({ card, isNew: before === 0 });
-  }
+  for (let i = 0; i < PER_BOOSTER; i++) res.push(addDrawn(drawRandomCard()));
+  return afterOpen(res);
+}
+/** Booster spécial (type = clé de SPECIAL_PACKS) : chaque carte a une rareté minimum. Gratuit (déjà gagné). */
+function openSpecial(type) {
+  const P = SPECIAL_PACKS[type];
+  if (!P) return null;
+  return afterOpen(P.min.map(min => addDrawn(drawRandomCard(min))));
+}
+function addDrawn(card) {
+  const before = count(card.id);
+  state.counts[card.id] = before + 1;
+  return { card, isNew: before === 0 };
+}
+/** Ce qui se passe après chaque booster ouvert : fusil, missions, XP, sauvegarde */
+function afterOpen(res) {
   state.opened++;
+  holdMsgs(); // les messages attendent que les cartes soient retournées
   if (hasGadget('reroll')) {
     // cartouches entamées au booster d'avant : celles qui restent sont perdues (la recharge a déjà commencé)
     if (state.ammoLock) { state.ammo = 0; state.ammoLock = 0; }
     if (state.ammo < AMMO_MAX && ++state.reload >= RELOAD_EVERY) { state.reload = 0; state.ammo = AMMO_MAX; } // fusil rechargé
   }
+  questEvent('open');
+  let xp = XP_GAIN.booster;
+  for (const d of res) {
+    const k = rank(d.card.r);
+    xp += XP_GAIN.rarity[k];
+    if (k >= 2) questEvent('epic');
+    if (k >= 3) questEvent('leg');
+    if (d.isNew) questEvent('new');
+  }
+  giveXp(xp);
   save();
   return res;
 }
 /** noSell: true dans data.js = carte invendable */
 const canSell = card => !card.noSell;
+/** Prix de vente d'une carte (x2 avec la Couronne du Sigma) */
+const sellValue = card => RAR[card.r].sell * (hasGadget('crown') ? CROWN_SELL : 1);
 function sellCopies(card, n) {
   if (!canSell(card)) return 0;
   n = Math.min(n, count(card.id));
   if (n <= 0) return 0;
   state.counts[card.id] -= n;
-  const value = n * RAR[card.r].sell;
+  const value = n * sellValue(card);
   state.coins += value;
+  questEvent('sell', n);
+  giveXp(XP_GAIN.sell * n);
   save();
   return value;
 }
-const duplicatesValue = () => CARDS.reduce((s, c) => s + (canSell(c) ? Math.max(0, count(c.id) - 1) * RAR[c.r].sell : 0), 0);
+const duplicatesValue = () => CARDS.reduce((s, c) => s + (canSell(c) ? Math.max(0, count(c.id) - 1) * sellValue(c) : 0), 0);
 
 // ----- Market : 3 offres, les mêmes pour tout le monde pendant 12 h -----
 const marketPeriod = () => Math.floor(Date.now() / MARKET_PERIOD);
@@ -156,6 +186,8 @@ function buyOffer(o) {
   if (marketBought(o.card) || !pay(o.price)) return false;
   state.counts[o.card.id] = count(o.card.id) + 1;
   state.market.bought.push(o.card.id);
+  questEvent('market');
+  giveXp(XP_GAIN.market);
   save();
   return true;
 }
@@ -167,14 +199,16 @@ function buyGadget(gd) {
   if (hasGadget(gd.id) || !pay(gd.price)) return false;
   state.gadgets.push(gd.id);
   if (gd.id === 'reroll') { state.ammo = AMMO_MAX; state.reload = 0; } // livré chargé
+  if (gd.id === 'printer') state.printer = Date.now();                // l'imprimante démarre maintenant
+  if (gd.id === 'press') state.press = 0;                             // 1er Booster Doré tout de suite
   save();
   return true;
 }
 /** Chance (0 à 1) qu'un booster contienne au moins 1 fois cette carte */
 function boosterChance(card) {
-  const total = ORDER.reduce((s, k) => s + RAR[k].rate, 0);
+  const total = ORDER.reduce((s, k) => s + rarityRate(k), 0);
   const pool = CARDS.filter(c => c.r === card.r).length;
-  const one = RAR[card.r].rate / total / pool;
+  const one = rarityRate(card.r) / total / pool;
   return 1 - Math.pow(1 - one, PER_BOOSTER);
 }
 /** Fusil à re-tirage : la carte visée quitte la collection et une autre est tirée à sa place.
@@ -187,6 +221,7 @@ function rerollCard(card) {
   state.counts[card.id]--;
   const nc = drawRandomCard(), before = count(nc.id);
   state.counts[nc.id] = before + 1;
+  questEvent('shoot');
   save();
   return { card: nc, isNew: before === 0 };
 }
@@ -207,7 +242,9 @@ function syncBoss() {
   const p = bossPeriod();
   if (!state.boss || state.boss.period !== p) state.boss = { period: p, tries: 0, won: false };
 }
-const bossTriesLeft = () => { syncBoss(); return BOSS_TRIES - state.boss.tries; };
+/** Essais par boss (+1 avec l'Armure Sigma) */
+const bossMaxTries = () => BOSS_TRIES + (hasGadget('shield') ? SHIELD_TRIES : 0);
+const bossTriesLeft = () => { syncBoss(); return Math.max(0, bossMaxTries() - state.boss.tries); };
 const bossWon = () => { syncBoss(); return state.boss.won; };
 /** Est-ce que cette carte a le droit de combattre ce boss ? */
 const bossAllowed = (card, boss) => rank(card.r) <= rank(BOSS_MAX_RARITY[boss.r]);
@@ -228,10 +265,12 @@ function bossFighter(card) {
  * Un combat de boss qui avance coup par coup : next() donne le coup suivant (null quand c'est fini).
  * Chaque tour : toutes nos cartes frappent, puis le boss frappe une carte (tous les 3 tours : attaque de zone).
  * roulette() = gadget Roulette russe : 1 chance sur 2 de blesser gravement le boss... ou toute notre équipe.
+ * bonus(), heal() et ultimate() : ce que le joueur gagne en touchant l'écran au bon moment (écran boss).
  */
 class Battle {
   constructor(team, bossCard, rnd = Math.random) {
     this.heroes = team.map(fighter); this.boss = bossFighter(bossCard); this.rnd = rnd;
+    this.armor = hasGadget('shield') ? SHIELD_DMG : 1; // Armure Sigma : dégâts reçus réduits
     this.turn = 1; this.i = 0; this.done = false; this.win = false; this.usedRoulette = false;
   }
   roll() { return .85 + this.rnd() * .3; }
@@ -255,12 +294,12 @@ class Battle {
     const alive = this.alive();
     if (this.turn % 3 === 0) { // attaque de zone : touche tout le monde, moins fort
       e = { type: 'aoe', hits: alive.map(i => {
-        const dmg = Math.round(this.boss.atk * .55 * this.roll());
+        const dmg = Math.round(this.boss.atk * .55 * this.roll() * this.armor);
         this.heroes[i].hp = Math.max(0, this.heroes[i].hp - dmg);
         return { to: i, dmg, hp: this.heroes[i].hp };
       }) };
     } else {
-      const i = alive[Math.floor(this.rnd() * alive.length)], dmg = Math.round(this.boss.atk * this.roll());
+      const i = alive[Math.floor(this.rnd() * alive.length)], dmg = Math.round(this.boss.atk * this.roll() * this.armor);
       this.heroes[i].hp = Math.max(0, this.heroes[i].hp - dmg);
       e = { type: 'smash', to: i, dmg, hp: this.heroes[i].hp };
     }
@@ -285,6 +324,28 @@ class Battle {
     if (!this.alive().length) this.end(false);
     return { type: 'roulette', good: false, hits };
   }
+  /** Coup parfait : dégâts en plus sur le boss. Renvoie ses PV. */
+  bonus(dmg) {
+    if (this.done && !this.win) return this.boss.hp;
+    this.boss.hp = Math.max(0, this.boss.hp - dmg);
+    if (!this.boss.hp && !this.done) this.end(true);
+    return this.boss.hp;
+  }
+  /** Parade : la carte récupère une partie des dégâts qu'elle vient de prendre. Renvoie ses PV. */
+  heal(i, n) {
+    const h = this.heroes[i];
+    h.hp = Math.min(h.maxHp, h.hp + n);
+    if (this.done && !this.win && this.alive().length) this.done = false; // la parade a sauvé l'équipe
+    return h.hp;
+  }
+  /** ULTIME : toutes les cartes encore debout frappent en même temps */
+  ultimate() {
+    if (this.done) return null;
+    const dmg = Math.round(this.alive().reduce((s, i) => s + this.heroes[i].atk, 0) * ULT_MUL * this.roll());
+    this.boss.hp = Math.max(0, this.boss.hp - dmg);
+    if (!this.boss.hp) this.end(true);
+    return { type: 'ultimate', dmg, hp: this.boss.hp };
+  }
 }
 /** Simule tout un combat d'un coup (sans roulette). Renvoie { win, log }. */
 function simulateBattle(team, bossCard, rnd = Math.random) {
@@ -307,6 +368,8 @@ function startBossFight(team) {
   if (!team.every(c => count(c.id) > 0 && bossAllowed(c, boss))) return null;
   if (team.filter(c => c.r === 'DIVIN').length > BOSS_MAX_DIVINE) return null;
   state.boss.tries++;
+  questEvent('boss');
+  giveXp(XP_GAIN.bossTry);
   save();
   return new Battle(team, boss);
 }
@@ -317,6 +380,7 @@ function claimBossWin(boss) {
   const isNew = count(boss.id) === 0;
   state.boss.won = true;
   state.counts[boss.id] = count(boss.id) + 1;
+  giveXp(XP_GAIN.bossWin);
   save();
   return isNew;
 }

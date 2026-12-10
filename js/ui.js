@@ -6,7 +6,9 @@
  *   'glow'  boule de lumière     'star'  étoile à 4 branches   'conf'   confetti
  *   'spark' étincelle filante    'ember' braise qui monte      'smoke'  fumée
  *   'shard' éclat qui tombe      'coin'  petite pièce qui tourne
+ *   'heart' petit cœur           'snow'  flocon qui tombe en se balançant
  */
+const ADDITIVE = { glow: 1, ember: 1, spark: 1 }; // dessinées en mode « lumière » (les couleurs s'additionnent)
 class Particles {
   constructor() { this.l = []; }
   emit(x, y, vx, vy, col, kind) {
@@ -18,6 +20,8 @@ class Particles {
     else if (kind === 'smoke') { p.size = 12 + Math.random() * 18; p.grav = -30; p.drag = 2.2; p.max = 1 + Math.random() * .8; }
     else if (kind === 'shard') { p.size = 6 + Math.random() * 10; p.grav = 900; p.drag = .7; p.max = 1 + Math.random() * .7; p.spin *= 1.6; }
     else if (kind === 'coin') { p.size = 7 + Math.random() * 4; p.grav = 1000; p.drag = .6; p.max = 1.1 + Math.random() * .5; }
+    else if (kind === 'heart') { p.size = 7 + Math.random() * 9; p.grav = -60; p.drag = 2; p.max = 1 + Math.random() * .8; p.spin *= .25; }
+    else if (kind === 'snow') { p.size = 1.5 + Math.random() * 3; p.grav = 0; p.drag = 0; p.max = 6 + Math.random() * 4; }
     else { p.size = 2 + Math.random() * 4; p.grav = 40; p.drag = 2.2; }
     p.col = col ? mix(col, WHITE, Math.random() * .4) : null;
     this.l.push(p);
@@ -26,63 +30,89 @@ class Particles {
   burst(x, y, col, n, min, max, kind) {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, sp = min + Math.random() * (max - min);
-      const up = kind === 'conf' ? 150 : kind === 'coin' ? 380 : kind === 'shard' ? 200 : 0;
+      const up = kind === 'conf' ? 150 : kind === 'coin' ? 380 : kind === 'shard' ? 200 : kind === 'heart' ? 120 : 0;
       this.emit(x, y, Math.cos(a) * sp, Math.sin(a) * sp - up, col, kind);
     }
   }
   update(dt) {
-    for (const p of this.l) {
+    // on garde les vivantes en place dans le même tableau (pas de nouveau tableau à chaque image)
+    const l = this.l;
+    let j = 0;
+    for (let i = 0; i < l.length; i++) {
+      const p = l[i];
       p.life += dt;
+      if (p.life >= p.max) continue;
       const d = Math.exp(-p.drag * dt);
       p.vx *= d; p.vy *= d; p.vy += p.grav * dt;
+      if (p.kind === 'snow') p.vx = Math.sin(p.life * 1.7 + p.h * 9) * 22;
       p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.spin * dt;
+      l[j++] = p;
     }
-    this.l = this.l.filter(p => p.life < p.max);
+    l.length = j;
   }
   draw(g) {
-    for (const p of this.l) {
-      const a = 1 - p.life / p.max;
-      const cs = x => p.col ? rgb(p.col, x) : hsl(p.h + p.life * .3, 85, 60, x);
-      const k = p.kind;
-      if (k === 'glow' || k === 'ember') {
-        g.globalCompositeOperation = 'lighter';
-        const fl = k === 'ember' ? .6 + .4 * Math.sin(p.life * 25 + p.h * 9) : 1;
-        g.fillStyle = cs(a * .35 * fl); g.beginPath(); g.arc(p.x, p.y, p.size * 2, 0, 6.283); g.fill();
-        g.fillStyle = p.col ? rgb(mix(p.col, WHITE, .6), a * fl) : hsl(p.h, 85, 85, a * fl);
-        g.beginPath(); g.arc(p.x, p.y, p.size / 2, 0, 6.283); g.fill();
-        g.globalCompositeOperation = 'source-over';
-      } else if (k === 'spark') {
-        g.globalCompositeOperation = 'lighter';
-        g.strokeStyle = p.col ? rgb(mix(p.col, WHITE, .5), a) : hsl(p.h, 90, 75, a);
-        g.lineWidth = p.size * a + .3; g.lineCap = 'round';
-        g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * .045, p.y - p.vy * .045); g.stroke();
-        g.globalCompositeOperation = 'source-over';
-      } else if (k === 'smoke') {
-        const sz = p.size * (1 + p.life * 1.8);
-        g.fillStyle = `rgba(40,42,48,${a * .3})`;
-        g.beginPath(); g.arc(p.x, p.y, sz, 0, 6.283); g.fill();
-      } else if (k === 'star') {
-        g.fillStyle = cs(a); star(g, p.x, p.y, p.size, p.size * .35, 4, p.rot); g.fill();
-      } else if (k === 'shard') {
-        g.save(); g.translate(p.x, p.y); g.rotate(p.rot);
-        const s = p.size;
-        g.beginPath(); g.moveTo(0, -s); g.lineTo(s * .7, s * .6); g.lineTo(-s * .5, s * .4); g.closePath();
-        g.fillStyle = cs(Math.min(1, a * 1.6)); g.fill();
-        g.lineWidth = 1; g.strokeStyle = `rgba(255,255,255,${a * .7})`; g.stroke();
-        g.restore();
-      } else if (k === 'coin') {
-        g.save(); g.translate(p.x, p.y); g.scale(Math.cos(p.rot * 1.5) || .01, 1); g.globalAlpha = Math.min(1, a * 2);
-        coin(g, 0, 0, p.size);
-        g.restore();
-      } else {
-        g.save(); g.translate(p.x, p.y); g.rotate(p.rot);
-        const f = Math.abs(Math.cos(p.rot * 1.7));
-        g.fillStyle = cs(Math.min(1, a * 2));
-        g.fillRect(-p.size / 2, -p.size * .3 * f, p.size, p.size * .6 * f + .5);
-        g.restore();
-      }
+    // 2 passes : d'abord les particules normales, puis toutes les « lumières » d'un coup
+    // (changer le mode de mélange coûte cher : on le fait 2 fois par image au lieu d'une fois par particule)
+    for (const p of this.l) if (!ADDITIVE[p.kind]) this.drawOne(g, p);
+    g.globalCompositeOperation = 'lighter';
+    for (const p of this.l) if (ADDITIVE[p.kind]) this.drawOne(g, p);
+    g.globalCompositeOperation = 'source-over';
+  }
+  drawOne(g, p) {
+    const a = 1 - p.life / p.max;
+    const cs = x => p.col ? rgb(p.col, x) : hsl(p.h + p.life * .3, 85, 60, x);
+    const k = p.kind;
+    if (k === 'glow' || k === 'ember') {
+      const fl = k === 'ember' ? .6 + .4 * Math.sin(p.life * 25 + p.h * 9) : 1;
+      g.fillStyle = cs(a * .35 * fl); g.beginPath(); g.arc(p.x, p.y, p.size * 2, 0, 6.283); g.fill();
+      g.fillStyle = p.col ? rgb(mix(p.col, WHITE, .6), a * fl) : hsl(p.h, 85, 85, a * fl);
+      g.beginPath(); g.arc(p.x, p.y, p.size / 2, 0, 6.283); g.fill();
+    } else if (k === 'spark') {
+      g.strokeStyle = p.col ? rgb(mix(p.col, WHITE, .5), a) : hsl(p.h, 90, 75, a);
+      g.lineWidth = p.size * a + .3; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * .045, p.y - p.vy * .045); g.stroke();
+    } else if (k === 'smoke') {
+      const sz = p.size * (1 + p.life * 1.8);
+      g.fillStyle = `rgba(40,42,48,${a * .3})`;
+      g.beginPath(); g.arc(p.x, p.y, sz, 0, 6.283); g.fill();
+    } else if (k === 'star') {
+      g.fillStyle = cs(a); star(g, p.x, p.y, p.size, p.size * .35, 4, p.rot); g.fill();
+    } else if (k === 'snow') {
+      g.fillStyle = `rgba(255,255,255,${Math.min(1, a * 3) * .85})`;
+      g.beginPath(); g.arc(p.x, p.y, p.size, 0, 6.283); g.fill();
+    } else if (k === 'heart') {
+      g.save(); g.translate(p.x, p.y); g.rotate(Math.sin(p.rot) * .4);
+      const sc = p.size * (1 + .15 * Math.sin(p.life * 12));
+      heartPath(g, 0, 0, sc);
+      g.fillStyle = p.col ? rgb(p.col, Math.min(1, a * 1.8)) : `rgba(255,90,150,${Math.min(1, a * 1.8)})`; g.fill();
+      g.restore();
+    } else if (k === 'shard') {
+      g.save(); g.translate(p.x, p.y); g.rotate(p.rot);
+      const s = p.size;
+      g.beginPath(); g.moveTo(0, -s); g.lineTo(s * .7, s * .6); g.lineTo(-s * .5, s * .4); g.closePath();
+      g.fillStyle = cs(Math.min(1, a * 1.6)); g.fill();
+      g.lineWidth = 1; g.strokeStyle = `rgba(255,255,255,${a * .7})`; g.stroke();
+      g.restore();
+    } else if (k === 'coin') {
+      g.save(); g.translate(p.x, p.y); g.scale(Math.cos(p.rot * 1.5) || .01, 1); g.globalAlpha = Math.min(1, a * 2);
+      coin(g, 0, 0, p.size);
+      g.restore();
+    } else {
+      g.save(); g.translate(p.x, p.y); g.rotate(p.rot);
+      const f = Math.abs(Math.cos(p.rot * 1.7));
+      g.fillStyle = cs(Math.min(1, a * 2));
+      g.fillRect(-p.size / 2, -p.size * .3 * f, p.size, p.size * .6 * f + .5);
+      g.restore();
     }
   }
+}
+/** Forme de cœur centrée sur (x, y), taille s */
+function heartPath(g, x, y, s) {
+  g.beginPath();
+  g.moveTo(x, y + s * .9);
+  g.bezierCurveTo(x - s * 1.4, y + s * .1, x - s * .9, y - s * 1.1, x, y - s * .35);
+  g.bezierCurveTo(x + s * .9, y - s * 1.1, x + s * 1.4, y + s * .1, x, y + s * .9);
+  g.closePath();
 }
 
 const ptr = { x: -999, y: -999, down: false, sx: 0, sy: 0, lastY: 0, drag: false, mouse: true };
@@ -130,6 +160,23 @@ const ICONS = {
   },
   stop(g, s) { rr(g, -s * .3, -s * .3, s * .6, s * .6, s * .08); g.fill(); },
   magic(g, s) { star(g, 0, 0, s * .5, s * .2, 4, 0); g.fill(); },
+  gift(g, s) {
+    rr(g, -s * .42, -s * .12, s * .84, s * .56, s * .06); g.stroke();
+    rr(g, -s * .48, -s * .3, s * .96, s * .2, s * .05); g.stroke();
+    g.beginPath(); g.moveTo(0, -s * .3); g.lineTo(0, s * .44); g.stroke();
+    g.beginPath(); g.ellipse(-s * .14, -s * .38, s * .14, s * .08, -.5, 0, Math.PI * 2); g.ellipse(s * .14, -s * .38, s * .14, s * .08, .5, 0, Math.PI * 2); g.stroke();
+  },
+  crown(g, s) {
+    g.beginPath(); g.moveTo(-s * .45, s * .3); g.lineTo(-s * .5, -s * .25); g.lineTo(-s * .2, 0); g.lineTo(0, -s * .38); g.lineTo(s * .2, 0);
+    g.lineTo(s * .5, -s * .25); g.lineTo(s * .45, s * .3); g.closePath(); g.fill();
+  },
+  bolt(g, s) {
+    g.beginPath(); g.moveTo(s * .12, -s * .5); g.lineTo(-s * .3, s * .08); g.lineTo(-s * .02, s * .08); g.lineTo(-s * .14, s * .5);
+    g.lineTo(s * .3, -s * .1); g.lineTo(s * .02, -s * .1); g.closePath(); g.fill();
+  },
+  speed(g, s) {
+    for (const o of [-.22, .12]) { g.beginPath(); g.moveTo(s * (o - .1), -s * .3); g.lineTo(s * (o + .2), 0); g.lineTo(s * (o - .1), s * .3); g.stroke(); }
+  },
   skull(g, s) {
     g.beginPath(); g.arc(0, -s * .08, s * .38, Math.PI * .85, Math.PI * .15); g.lineTo(s * .2, s * .42); g.lineTo(-s * .2, s * .42); g.closePath(); g.stroke();
     g.beginPath(); g.arc(-s * .14, -s * .05, s * .09, 0, Math.PI * 2); g.arc(s * .14, -s * .05, s * .09, 0, Math.PI * 2); g.fill();
@@ -148,7 +195,9 @@ function icon(g, name, cx, cy, s, col = '#fff') {
 const AUTO_ICONS = [['RETOUR', 'back'], ['FERMER', 'close'], ['ANNULER', 'close'], ['COLLECTION', 'cards'], ['MA COLLECTION', 'cards'],
   ['TOUTES', 'cards'], ['MARKET', 'shop'], ['GADGETS', 'gear'], ['BOSS', 'skull'], ['CODES', 'key'], ['OUVRIR', 'play'], ['CONTINUER', 'play'],
   ['COMBATTRE', 'swords'], ['VALIDER', 'check'], ['TOUT RÉVÉLER', 'eye'], ['VENDRE', 'coins'], ['ÉQUIPE AUTO', 'magic'], ['STOP', 'stop'],
-  ['NOUVELLE CIBLE', 'target'], ['UTILISER', 'play'], ['ROULETTE', 'target']];
+  ['NOUVELLE CIBLE', 'target'], ['UTILISER', 'play'], ['ROULETTE', 'target'], ['AVENT', 'gift'], ['PASS', 'crown'], ['RÉCUPÉRER', 'gift'],
+  ['TOUT RÉCUPÉRER', 'gift'], ['RÉCOLTER', 'coins'], ['ULTIME', 'bolt'], ['PASSER', 'speed'], ['MISSIONS', 'check'], ['RÉCOMPENSES', 'gift'],
+  ['REVOIR', 'play'], ['ACTIF', 'check']];
 
 class Btn {
   constructor(text, c1, c2, onClick, opt = {}) {
@@ -463,4 +512,76 @@ function slamText(g, txt, cx, cy, size, age, fillFn, outline = INKS, stagger = .
     }
     x += ws[i];
   });
+}
+
+/** Booster spécial (type = clé de SPECIAL_PACKS) : le paquet normal, teinté de sa couleur, avec son nom */
+function drawSpecialPack(g, type, cx, cy, w, h, t, tilt = 0) {
+  const P = SPECIAL_PACKS[type], c = P.col, s = w / 210;
+  radialGlow(g, cx, cy, h * .75, a => type === 'myth' ? hsl(t * .3, 90, 62, a) : rgb(c, a), .35 + .1 * Math.sin(t * 3));
+  drawPack(g, cx, cy, w, h, t, true, tilt);
+  g.save();
+  packPath(g, cx - w / 2, cy - h / 2, w, h); g.clip();
+  g.globalCompositeOperation = 'color'; // garde les reliefs du paquet, change juste la couleur
+  if (type === 'myth') {
+    const gr = g.createLinearGradient(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2);
+    for (let i = 0; i <= 6; i++) gr.addColorStop(i / 6, hsl(t * .2 + i / 6, 90, 55));
+    g.fillStyle = gr;
+  } else g.fillStyle = rgb(c);
+  g.globalAlpha = type === 'gold' ? .55 : .75;
+  g.fillRect(cx - w / 2, cy - h / 2, w, h);
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  if (type === 'xmas') { // flocons
+    g.fillStyle = 'rgba(255,255,255,.75)';
+    for (let i = 0; i < 9; i++) {
+      const fx = cx - w / 2 + hash2(i, 3) * w, fy = cy - h / 2 + ((hash2(i, 5) * h + t * 14 * s) % h);
+      star(g, fx, fy, 5 * s, 1.5 * s, 6, 0); g.fill();
+    }
+  }
+  g.restore();
+  // étiquette avec le nom
+  g.font = font(800, Math.max(9, 15 * s));
+  const tw = Math.max(g.measureText(P.name).width + 16 * s, w * .74), ly = cy + h * .363 - 14 * s; // cache le texte « BOOSTER • 3 CARTES »
+  rr(g, cx - tw / 2, ly, tw, 28 * s, 14 * s); g.fillStyle = 'rgba(10,11,14,.92)'; g.fill();
+  g.lineWidth = 1.5 * s; g.strokeStyle = type === 'myth' ? hsl(t * .3, 90, 70) : rgb(mix(c, WHITE, .4)); g.stroke();
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(P.name, cx, ly + 14.5 * s);
+}
+
+/** Icône d'une récompense (calendrier, pass) centrée sur (x, y), taille s */
+function rewardIcon(g, r, x, y, s, t) {
+  if (r.pack) { drawSpecialPack(g, r.pack, x, y, s * .62, s * .88, t); return; }
+  if (r.boosters) {
+    const n = Math.min(3, r.boosters);
+    for (let i = n - 1; i >= 0; i--) {
+      g.save(); g.translate(x + (i - (n - 1) / 2) * s * .16, y + i * s * .03); g.rotate((i - (n - 1) / 2) * .14);
+      drawPack(g, 0, 0, s * .5, s * .71, t + i, i === 0);
+      g.restore();
+    }
+    pillTxt(g, 'x' + r.boosters, x + s * .3, y + s * .32, s * .26, GOLD_L);
+    return;
+  }
+  if (r.xp && !r.coins) {
+    radialGlow(g, x, y, s * .6, a => `rgba(170,120,255,${a})`, .5);
+    g.fillStyle = '#B48CFF'; star(g, x, y, s * .42, s * .2, 5, Math.sin(t) * .2); g.fill();
+    g.lineWidth = s * .04; g.strokeStyle = '#fff'; g.stroke();
+    g.font = font(800, s * .2); otext(g, 'XP', x, y + s * .03, '#fff', '#3A1D6E', s * .06);
+    return;
+  }
+  if (r.ammo && !r.coins) { for (let k = 0; k < 3; k++) shell(g, x + (k - 1) * s * .22, y, s * .03, true); return; }
+  // pile de pièces
+  const n = r.coins >= 5000 ? 5 : r.coins >= 1000 ? 4 : 3;
+  radialGlow(g, x, y, s * .6, a => `rgba(255,200,60,${a})`, .35);
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2 + t * .3, rr2 = i ? s * .17 : 0;
+    coin(g, x + Math.cos(a) * rr2 * (i ? 1 : 0), y + Math.sin(a) * rr2 * .6 * (i ? 1 : 0) - i * s * .02, s * .2);
+  }
+  if (r.ammo || r.xp) pillTxt(g, r.ammo ? '+ fusil' : '+ XP', x, y + s * .38, s * .2, r.ammo ? '#FF8A8A' : '#C9A2FF');
+}
+/** Petite étiquette arrondie avec un texte */
+function pillTxt(g, txt, x, y, size, col) {
+  g.font = font(800, size);
+  const w = g.measureText(txt).width + size * .9;
+  rr(g, x - w / 2, y - size * .62, w, size * 1.24, size * .62); g.fillStyle = 'rgba(10,11,14,.9)'; g.fill();
+  g.lineWidth = Math.max(1, size * .08); g.strokeStyle = col; g.stroke();
+  g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x, y + size * .05);
 }

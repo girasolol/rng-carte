@@ -6,16 +6,20 @@ const TEAR = 1.9, DEAL = 2.0, STAGGER = .16, DEAL_DUR = .6, FLIP = .6;
 const RAR_TXT = ['Commun', 'RARE !', 'ÉPIQUE !!', 'LÉGENDAIRE !!!', 'MYTHIQUE !!!!', 'DIVIN !!!!!'];
 
 class Opening {
-  /** res = les cartes à révéler. fromCode = carte obtenue avec un code : pas de fusil ni de bouton TOUT RÉVÉLER */
-  constructor(res, { fromCode = false } = {}) {
-    this.fromCode = fromCode;
+  /**
+   * res = les cartes à révéler. fromCode = carte obtenue avec un code : pas de fusil ni de bouton TOUT RÉVÉLER.
+   * pack = type de booster spécial (SPECIAL_PACKS) pour le dessiner, back = écran où revenir (accueil par défaut).
+   */
+  constructor(res, { fromCode = false, pack = null, back = null } = {}) {
+    this.fromCode = fromCode; this.pack = pack;
+    this.backTo = back || (() => new Home());
     this.t = 0; this.parts = new Particles(); this.popups = []; this.pillars = []; this.banner = null;
     this.slots = res.map(d => ({ d, flip: -1, done: false, hover: 0, look: 0, aim: 0, spk: 0, sold: false, soldT: 0, x: 0, y: 0 }));
     this.gun = hasGadget('reroll') && !fromCode; // fusil à re-tirage (jamais sur une carte de code)
     this.best = res.reduce((b, d) => rank(d.card.r) > rank(b) ? d.card.r : b, 'COMMUN');
     this.torn = false; this.leak = 0; this.started = false; this.L = {};
     this.reveal = new Btn('TOUT RÉVÉLER', ...BTN.alt, () => this.revealAll());
-    this.cont = new Btn('CONTINUER', ...BTN.main, () => game.go(new Home()));
+    this.cont = new Btn('CONTINUER', ...BTN.main, () => game.go(this.backTo()));
     this.coll = new Btn('COLLECTION', ...BTN.alt, () => game.go(new Collection()));
     this.sell = new Btn('VENDRE LES DOUBLONS', ...BTN.sell, () => this.sellDups());
     for (const b of [this.reveal, this.cont, this.coll, this.sell]) b.visible = false;
@@ -125,7 +129,7 @@ class Opening {
     this.cont.show(done); this.coll.show(done);
     const dups = this.sellableDups();
     this.sell.show(done && dups.length > 0);
-    if (this.sell.visible) { this.sell.text = 'VENDRE LES DOUBLONS'; this.sell.price = dups.reduce((v, s) => v + RAR[s.d.card.r].sell, 0); }
+    if (this.sell.visible) { this.sell.text = 'VENDRE LES DOUBLONS'; this.sell.price = dups.reduce((v, s) => v + sellValue(s.d.card), 0); }
     for (const b of [this.reveal, this.cont, this.coll, this.sell]) b.update(dt);
     this.parts.update(dt);
     this.popups = this.popups.filter(p => t - p.start < 1.9);
@@ -163,6 +167,7 @@ class Opening {
   }
   revealFx(s) {
     s.done = true;
+    if (this.slots.every(o => o.done)) flushMsgs();
     const r = s.d.card.r, k = rank(r), col = partCol(r), L = this.L;
     SFX.play('reveal', k);
     this.parts.burst(s.x, s.y, col, [25, 45, 80, 130, 190, 260][k], 120, 380 + k * 90, 'glow');
@@ -219,10 +224,10 @@ class Opening {
   key(k) {
     if (k === ' ' || k === 'Enter') {
       if (!this.torn) { this.t = TEAR; return; }
-      if (this.allDone()) { game.go(new Home()); return; }
+      if (this.allDone()) { game.go(this.backTo()); return; }
       const i = this.slots.findIndex((s, j) => this.landed(j) && s.flip < 0);
       if (i >= 0) this.slots[i].flip = this.t;
-    } else if (k === 'Escape' && this.allDone()) game.go(new Home());
+    } else if (k === 'Escape' && this.allDone()) game.go(this.backTo());
   }
 
   draw(g) {
@@ -237,7 +242,7 @@ class Opening {
     for (const p of this.popups) this.drawPopup(g, p);
     if (this.banner) this.drawBanner(g);
     let head = null;
-    if (!this.torn) head = t < TEAR * .55 ? 'Ça tremble...' : 'ÇA VA PÉTER !!';
+    if (!this.torn) head = t < TEAR * .55 ? (this.pack ? SPECIAL_PACKS[this.pack].name + ' !' : 'Ça tremble...') : 'ÇA VA PÉTER !!';
     else if (this.reveal.visible || (this.fromCode && this.slots.some(s => s.flip < 0) && this.landed(0)))
       head = L.P ? 'Touche une carte pour la retourner' : 'Clique sur une carte pour la retourner';
     else if (this.allDone()) head = this.gun && state.ammo > 0 && this.slots.some(s => this.canShoot(s))
@@ -272,7 +277,8 @@ class Opening {
     }
     g.save();
     g.translate(W / 2 + jx, H / 2 + jy - (1 - appear) * 160); g.rotate(rot - (1 - appear) * .6); g.scale(sc, sc);
-    drawPack(g, 0, 0, L.packW, L.packH, t, true);
+    if (this.pack) drawSpecialPack(g, this.pack, 0, 0, L.packW, L.packH, t);
+    else drawPack(g, 0, 0, L.packW, L.packH, t, true);
     packCracks(g, L.packW, L.packH, tr, cf);
     const s = L.packW / 210;
     rr(g, -L.packW / 2 - 4, -24 * s, L.packW + 8, (4 + 6 * tr) * s, 6);
@@ -290,7 +296,8 @@ class Opening {
       g.translate(W / 2 + (top ? -110 : 110) * mv, H / 2 + (top ? -480 : 480) * mv);
       g.rotate((top ? -1.1 : .8) * mv); g.scale(1.08, 1.08);
       tearClip(g, L.packW, L.packH, -22 * s, top); g.clip();
-      drawPack(g, 0, 0, L.packW, L.packH, this.t, true);
+      if (this.pack) drawSpecialPack(g, this.pack, 0, 0, L.packW, L.packH, this.t);
+      else drawPack(g, 0, 0, L.packW, L.packH, this.t, true);
       g.restore();
     }
   }

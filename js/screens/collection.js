@@ -13,6 +13,7 @@ class Collection {
       { onDisabled: () => game.toast('Aucun doublon à vendre', STEEL_L) });
     this.sellOne = new Btn('VENDRE 1', ...BTN.sell, () => this.doSellOne(),
       { onDisabled: () => game.toast('Cette carte est invendable !', GOLD_L) });
+    this.replay = new Btn('REVOIR L\'ANIMATION', [170, 120, 255], [80, 40, 150], () => game.go(new CodeReveal(this.cards[this.zoom], false, { replay: true })));
     this.close = new Btn('FERMER', [72, 78, 90], [40, 44, 52], () => { this.closing = true; });
     // Onglet « toutes les cartes » : on voit et on inspecte tout, même ce qu'on n'a pas encore
     this.all = false;
@@ -97,14 +98,15 @@ class Collection {
               0, -30 - Math.random() * 50, partCol(card.r), 'star');
           }
         }
-        const n = count(card.id), val = RAR[card.r].sell;
+        const n = count(card.id), val = sellValue(card);
         this.sellOne.visible = !this.all && n > 0; // pas de vente dans l'aperçu
         this.sellOne.enabled = canSell(card);
         this.sellOne.price = this.sellOne.enabled ? val : 0;
         this.sellOne.text = !this.sellOne.enabled ? 'INVENDABLE'
           : this.confirm > 0 ? 'SÛR ? RE-TOUCHE' : (n > 1 ? 'VENDRE 1 DOUBLON' : 'VENDRE LA DERNIÈRE');
         this.confirm = Math.max(0, this.confirm - dt);
-        this.sellOne.update(dt); this.close.update(dt);
+        this.replay.visible = CODE_SCENES[card.id] && count(card.id) > 0; // cartes secrètes : on peut revoir leur animation
+        this.sellOne.update(dt); this.close.update(dt); this.replay.update(dt);
       }
       game.cursor = true;
     } else {
@@ -151,7 +153,7 @@ class Collection {
   click(x, y) {
     if (this.zoom >= 0) {
       if (this.closing) return;
-      if (this.sellOne.click(x, y) || this.close.click(x, y)) return;
+      if (this.sellOne.click(x, y) || this.close.click(x, y) || this.replay.click(x, y)) return;
       const L = this.L;
       if (Math.abs(x - L.zx) < L.zw / 2 && Math.abs(y - L.zy) < L.zh / 2) return;
       this.closing = true; SFX.play('back');
@@ -322,6 +324,7 @@ class Collection {
       this.close.set(x + (L.P ? w * .62 : bw * .66) + 12, y, (L.P ? w * .38 : bw * .34) - 12, 54);
     } else this.close.set(x, y, L.P ? w : bw * .5, 54); // aperçu : juste FERMER
     this.sellOne.draw(g, t); this.close.draw(g, t);
+    if (this.replay.visible) { this.replay.set(x, y + 66, L.P ? w : bw, 50); this.replay.draw(g, t); }
     g.restore();
   }
 }

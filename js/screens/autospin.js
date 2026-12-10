@@ -29,6 +29,7 @@ class AutoSpin {
     if (!kind) { this.finish('broke'); return false; }
     const res = openBooster(kind);
     if (!res) { this.finish('broke'); return false; }
+    flushMsgs(); // ici les cartes sont montrées tout de suite
     this.boosters++;
     if (kind === 'buy') this.spent += BOOSTER_PRICE;
     this.newOnes += res.filter(r => r.isNew).length;

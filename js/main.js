@@ -54,4 +54,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // Pour tester depuis la console du navigateur (F12)
-window.__rng = { game, state, Home, Collection, Opening, Market, Gadgets, AutoSpin, Boss, openBooster, FX, BG, SFX, Sound, CARDS };
+window.__rng = { game, state, Home, Collection, Opening, Market, Gadgets, AutoSpin, Boss, CodeReveal, Advent, Pass, openBooster, FX, BG, SFX, Sound, CARDS };
