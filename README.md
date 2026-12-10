@@ -1,7 +1,7 @@
 # Sigma 67 RNG (version web)
 
 Jeu de cartes-mèmes dans le navigateur : boosters de 3 cartes, 6 raretés, ATK / DEF, collection, MemeCoins et revente des doublons.
-Fait en **HTML + CSS + JavaScript**, sans librairie.
+Fait en **HTML + CSS + JavaScript**, sans librairie. Même le son est fabriqué en direct par le navigateur (aucun fichier mp3).
 
 ## Organisation des fichiers
 
@@ -16,11 +16,13 @@ rng-meme-web/
     ├── data.js             ⭐ Les cartes, les raretés, les prix  ← tu modifies surtout ici
     ├── state.js            Sauvegarde + tirage RNG + vente
     ├── draw.js             Outils de dessin (couleurs, textes, halos)
+    ├── audio.js            🔊 Bruitages + musique, fabriqués avec la Web Audio API
     ├── canvas.js           Taille de l'écran (portrait / paysage), chargement des images
-    ├── cards.js            Dessin des cartes
-    ├── pack.js             Dessin du paquet de booster
-    ├── ui.js               Particules, fond animé, boutons, compteur de pièces
-    ├── game.js             Gère l'écran actuel, les fondus, les pièces qui volent
+    ├── fx.js               Effets « de film » (secousses, ondes de choc, ralentis, flashs) + fond animé
+    ├── cards.js            Dessin des cartes (reflets holo, lumière qui court sur le bord, auréole divine)
+    ├── pack.js             Dessin du paquet de booster (et ses fissures de lumière)
+    ├── ui.js               Particules, boutons 3D + icônes, compteur de pièces
+    ├── game.js             Gère l'écran actuel, les transitions, les pièces qui volent, le bouton du son
     ├── screens/
     │   ├── home.js         Écran d'accueil
     │   ├── opening.js      Ouverture du booster
@@ -37,6 +39,17 @@ rng-meme-web/
 
 - **Le plus simple :** double-clic sur `index.html`.
 - **Le mieux :** ouvre le dossier dans VS Code, installe l'extension **Live Server**, puis clic droit sur `index.html` → *Open with Live Server*. La page se recharge toute seule à chaque sauvegarde.
+
+## Son et effets
+
+- Le son démarre au **premier clic** (les navigateurs bloquent le son avant). Bouton rond 🔊 à côté des MemeCoins, ou touche **S** :
+  son + musique → musique coupée → tout coupé. Le choix est gardé dans le navigateur.
+- **Bruitages** : la liste est dans `SOUNDS` (`js/audio.js`). On les joue avec `SFX.play('nom')`, par exemple `SFX.play('reveal', 3)`.
+  Le volume de chacun se règle dans `GAIN`, les volumes généraux dans `SFX_VOL` et `MUSIC_VOL`.
+- **Musique** : 2 morceaux dans `SONGS` : `calm` (menus) et `boss` (combat). Chaque mesure est découpée en 16 pas, et `step()` joue les notes d'un pas.
+- **Effets** (`js/fx.js`) : `FX.shake(.5)` secoue l'écran, `FX.ring(x, y, couleur)` fait une onde de choc, `FX.flash(couleur)`,
+  `FX.slowmo(.3, .6)` met le jeu au ralenti, `FX.hurt(.8)` rougit les bords, `BG.pulse(couleur)` et `BG.mood(couleur)` changent la lumière du fond.
+- Plus une carte est rare, plus sa révélation est folle : Légendaire et plus = colonne de lumière + bannière, Mythique et Divin = ralenti en plus.
 
 ## Ajouter un mème
 

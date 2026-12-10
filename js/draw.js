@@ -20,7 +20,7 @@ const THEME = {
   steel: [96, 108, 128], steelDark: [46, 52, 64], steelLight: [184, 192, 206],
 };
 const STEEL_L = '#B8C0CE', GOLD_L = '#F4D896', GOLD_TXT = '#E8B865';
-const BG_TOP = '#0F1114', BG_BOTTOM = '#191C22';   // fond
+const BG_TOP = '#0B0D11', BG_BOTTOM = '#181B22';   // fond
 const PANEL = 'rgba(22,25,31,.9)';                 // panneaux, messages, compteurs
 /** Couleurs des boutons : [haut-gauche, bas-droite] */
 const BTN = {

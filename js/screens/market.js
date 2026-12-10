@@ -39,17 +39,26 @@ class Market {
     const o = this.offers[i], L = this.L;
     const isNew = count(o.card.id) === 0;
     if (!buyOffer(o)) return;
-    const cy = L.top + L.ch / 2;
+    const cy = L.top + L.ch / 2, k = rank(o.card.r);
+    o.soldT = 0; o.stamped = false;
+    SFX.play('buy');
+    if (k >= 2) SFX.play('reveal', Math.min(k, 3));
     this.parts.burst(o.x, cy, partCol(o.card.r), 70, 120, 480, 'glow');
     this.parts.burst(o.x, cy, THEME.goldLight, 40, 90, 360, 'star');
-    game.toast((isNew ? 'Nouvelle carte : ' : 'Achetée : ') + o.card.name, GOLD_TXT);
+    this.parts.burst(o.x, cy, partCol(o.card.r), 30, 200, 600, 'spark');
+    FX.ring(o.x, cy, partCol(o.card.r), L.ch, .6, 10); FX.shake(.2 + k * .1);
+    if (k >= 3) BG.pulse(partCol(o.card.r), .4);
+    game.toast((isNew ? 'Nouvelle carte : ' : 'Achetée : ') + o.card.name, GOLD_TXT, true);
   }
   update(dt) {
     this.t += dt;
     if (marketPeriod() !== this.period) { this.load(); game.toast('Nouvelles offres au market !', GOLD_TXT); }
     this.lay();
     for (const o of this.offers) {
-      if (marketBought(o.card)) o.soldT = Math.min(1, o.soldT + dt * 2);
+      if (marketBought(o.card)) {
+        o.soldT = Math.min(1, o.soldT + dt * 2);
+        if (!o.stamped && o.soldT > .35 && o.soldT < 1) { o.stamped = true; SFX.play('stamp'); FX.shake(.15); }
+      }
       o.btn.update(dt);
     }
     this.back.update(dt);
@@ -77,17 +86,37 @@ class Market {
     this.offers.forEach((o, i) => {
       const ap = eob(clamp((t - i * .12) / .5));
       if (ap <= .01) return;
-      const k = rank(o.card.r), cy = L.top + L.ch / 2 + Math.sin(t * 2 + i) * 4;
-      if (k >= 2 && !marketBought(o.card)) radialGlow(g, o.x, cy, L.ch * .75 * ap, a => glowStyle(o.card.r, t, a), .35);
+      const k = rank(o.card.r), sold = marketBought(o.card), cy = L.top + L.ch / 2 + Math.sin(t * 2 + i) * 4;
+      // projecteur qui éclaire la carte depuis le haut
+      const flick = sold ? .35 : .85 + .15 * Math.sin(t * 7 + i * 3) * Math.sin(t * 2.3 + i);
       g.save();
-      g.translate(o.x, cy); g.scale(ap, ap);
-      drawFront(g, o.card, -L.cw / 2, -L.ch / 2, L.cw, L.ch, t);
-      if (o.soldT > 0) { // déjà achetée
+      g.globalCompositeOperation = 'lighter';
+      const sp = g.createLinearGradient(0, 0, 0, cy + L.ch * .6);
+      sp.addColorStop(0, `rgba(255,236,190,${.2 * flick * ap})`); sp.addColorStop(1, 'rgba(255,236,190,0)');
+      g.fillStyle = sp;
+      g.beginPath(); g.moveTo(o.x - 18, 0); g.lineTo(o.x + 18, 0); g.lineTo(o.x + L.cw * .8, cy + L.ch * .6); g.lineTo(o.x - L.cw * .8, cy + L.ch * .6); g.closePath(); g.fill();
+      g.restore();
+      // socle lumineux sous la carte
+      g.save(); g.translate(o.x, L.top + L.ch + 6); g.scale(1, .18);
+      radialGlow(g, 0, 0, L.cw * .7, a => sold ? `rgba(120,120,140,${a})` : glowStyle(o.card.r, t, a), .45 * ap);
+      g.restore();
+      if (k >= 2 && !sold) radialGlow(g, o.x, cy, L.ch * .75 * ap, a => glowStyle(o.card.r, t, a), .35);
+      if (k >= 3 && !sold) rays(g, o.x, cy, L.ch * .9 * ap, t * .4 + i, a => glowStyle(o.card.r, t, a), .18, 14);
+      const hov = o.btn.hover, tilt = sold ? null : tiltTo(o.x, cy, L.cw, L.ch, clamp(hov + (Math.abs(ptr.x - o.x) < L.cw / 2 && Math.abs(ptr.y - cy) < L.ch / 2 ? 1 : 0)));
+      g.save();
+      g.translate(o.x, cy - 8 * hov); g.scale(ap * (1 + .04 * hov), ap * (1 + .04 * hov)); g.rotate((1 - ap) * .5);
+      if (tilt) tilt3d(g, tilt.x, tilt.y);
+      drawFront(g, o.card, -L.cw / 2, -L.ch / 2, L.cw, L.ch, t, tilt);
+      if (o.soldT > 0) { // déjà achetée : le tampon VENDUE s'écrase sur la carte
+        const st = clamp((o.soldT - .2) / .3);
         rr(g, -L.cw / 2, -L.ch / 2, L.cw, L.ch, 22 * L.cw / 240); g.fillStyle = `rgba(10,5,25,${.7 * o.soldT})`; g.fill();
-        g.save(); g.rotate(-.25); g.scale(.6 + .4 * eob(o.soldT), .6 + .4 * eob(o.soldT));
-        g.globalAlpha = o.soldT; g.font = font(800, 40 * L.cw / 240);
-        otext(g, 'VENDUE', 0, 0, GOLD_L, INKS, 7 * L.cw / 240);
-        g.restore();
+        if (st > 0) {
+          g.save(); g.rotate(-.25); const ss = lerp(2.6, 1, eob(st)); g.scale(ss, ss);
+          g.globalAlpha = st; g.font = font(800, 40 * L.cw / 240);
+          rr(g, -L.cw * .38, -27 * L.cw / 240, L.cw * .76, 54 * L.cw / 240, 8); g.lineWidth = 4 * L.cw / 240; g.strokeStyle = GOLD_L; g.stroke();
+          otext(g, 'VENDUE', 0, 2, GOLD_L, INKS, 7 * L.cw / 240);
+          g.restore();
+        }
       } else if (count(o.card.id) === 0) badge(g, 'NOUVEAU', THEME.gold, THEME.steel, -L.cw / 2, -L.ch / 2, L.cw, t);
       g.restore();
       // Vendeur + exemplaires possédés

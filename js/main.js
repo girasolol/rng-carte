@@ -1,9 +1,12 @@
 'use strict';
 // Souris, doigt, clavier, et la boucle qui dessine ~60 images par seconde.
+// Touche S : couper / remettre le son.
 
 function toLocal(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / SC, y: (e.clientY - r.top) / SC }; }
 cv.addEventListener('pointerdown', e => {
+  Sound.unlock(); // le son ne peut démarrer qu'après un premier clic
   const p = toLocal(e);
+  FX.ripple(p.x, p.y);
   Object.assign(ptr, { down: true, sx: p.x, sy: p.y, lastY: p.y, drag: false, mouse: e.pointerType === 'mouse', x: p.x, y: p.y });
   try { cv.setPointerCapture(e.pointerId); } catch (err) { /* rien */ }
 });
@@ -27,6 +30,7 @@ cv.addEventListener('pointercancel', () => { ptr.down = false; ptr.x = -999; ptr
 cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { ptr.x = -999; ptr.y = -999; } });
 cv.addEventListener('wheel', e => { e.preventDefault(); game.drag(-e.deltaY * .7); }, { passive: false });
 window.addEventListener('keydown', e => {
+  Sound.unlock();
   if (CodeBox.open) return; // on tape un code : le jeu ne réagit pas au clavier
   if (e.key === ' ') e.preventDefault();
   game.key(e.key);
@@ -50,4 +54,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // Pour tester depuis la console du navigateur (F12)
-window.__rng = { game, state, Home, Collection, Opening, Gadgets, AutoSpin, openBooster };
+window.__rng = { game, state, Home, Collection, Opening, Market, Gadgets, AutoSpin, Boss, openBooster, FX, BG, SFX, Sound, CARDS };

@@ -34,8 +34,13 @@ class AutoSpin {
     this.newOnes += res.filter(r => r.isNew).length;
     this.last = res; this.lastT = 0;
     const L = this.L;
+    SFX.play('tick');
+    const best = Math.max(...res.map(r => rank(r.card.r)));
+    if (best >= 3) SFX.play('reveal', 2);
     res.forEach((r, i) => {
-      if (rank(r.card.r) >= 2) this.parts.burst(L.rowX[i], L.rowY + L.rh / 2, partCol(r.card.r), 18, 60, 240, 'glow');
+      const k = rank(r.card.r);
+      if (k >= 2) this.parts.burst(L.rowX[i], L.rowY + L.rh / 2, partCol(r.card.r), 18, 60, 240, 'glow');
+      if (k >= 3) { FX.ring(L.rowX[i], L.rowY + L.rh / 2, partCol(r.card.r), L.rh * .8, .5, 6); this.parts.burst(L.rowX[i], L.rowY + L.rh / 2, partCol(r.card.r), 16, 150, 400, 'spark'); }
     });
     this.found = res.filter(r => r.card === this.goal).length;
     if (this.found) { this.finish('found'); return false; }
@@ -46,10 +51,17 @@ class AutoSpin {
     this.phase = 'done'; this.result = why; this.endT = 0; this.again.appear = 0;
     const L = this.L;
     if (why === 'found') {
+      const col = partCol(this.goal.r);
+      SFX.play('victory'); SFX.play('reveal', rank(this.goal.r));
       this.parts.burst(L.gx, L.gy, THEME.goldLight, 120, 160, 700, 'star');
-      this.parts.burst(L.gx, L.gy, partCol(this.goal.r), 90, 120, 560, 'glow');
-      game.toast(`${this.goal.name} trouvée en ${fmtNum(this.boosters)} booster${this.boosters > 1 ? 's' : ''} !`, GOLD_L);
-    } else if (why === 'broke') game.toast('Plus de MemeCoins !', GOLD_TXT);
+      this.parts.burst(L.gx, L.gy, col, 90, 120, 560, 'glow');
+      this.parts.burst(L.gx, L.gy - 40, null, 100, 200, 700, 'conf');
+      this.parts.burst(L.gx, L.gy, col, 60, 250, 800, 'spark');
+      FX.ring(L.gx, L.gy, col, Math.max(W, H) * .7, 1, 18); FX.ring(L.gx, L.gy, WHITE, L.gh * 1.4, .7, 8, .1);
+      FX.flash(WHITE, .6, .5); FX.shake(.8); FX.slowmo(.35, .5); BG.pulse(col, .6); BG.mood(col);
+      this.fireworks = 2.5;
+      game.toast(`${this.goal.name} trouvée en ${fmtNum(this.boosters)} booster${this.boosters > 1 ? 's' : ''} !`, GOLD_L, true);
+    } else if (why === 'broke') { SFX.play('defeat'); game.toast('Plus de MemeCoins !', GOLD_TXT, true); }
   }
   lay() {
     const P = H > W * 1.1, L = this.L;
@@ -95,6 +107,7 @@ class AutoSpin {
       this.cards.forEach((c, i) => {
         const p = this.cardPos(i);
         const over = this.inGrid(ptr.y) && ptr.x >= p.x && ptr.x <= p.x + L.cw && ptr.y >= p.y && ptr.y <= p.y + L.ch;
+        if (over && this.hover[i] < .05 && ptr.mouse) SFX.play('hover');
         this.hover[i] = approach(this.hover[i], over ? 1 : 0, 12, dt);
         if (over) game.cursor = true;
       });
@@ -102,7 +115,17 @@ class AutoSpin {
       this.acc += dt;
       while (this.acc >= AUTOSPIN_DELAY && this.phase === 'run') { this.acc -= AUTOSPIN_DELAY; this.step(); }
       this.stop.update(dt);
-    } else if (this.phase === 'done') { this.endT += dt; this.again.update(dt); }
+    } else if (this.phase === 'done') {
+      this.endT += dt; this.again.update(dt);
+      if (this.fireworks > 0) { // feux d'artifice
+        this.fireworks -= dt;
+        if (Math.random() < dt * 5) {
+          const x = W * (.15 + Math.random() * .7), y = H * (.12 + Math.random() * .4), c = [THEME.goldLight, null, partCol(this.goal.r)][Math.floor(Math.random() * 3)];
+          this.parts.burst(x, y, c, 40, 80, 340, 'spark'); this.parts.burst(x, y, c, 20, 40, 200, 'glow');
+          SFX.play('boom');
+        }
+      }
+    }
     this.lastT += dt;
     this.back.update(dt);
     this.parts.update(dt);
@@ -116,8 +139,9 @@ class AutoSpin {
     this.cards.forEach((c, i) => {
       const p = this.cardPos(i);
       if (x >= p.x && x <= p.x + L.cw && y >= p.y && y <= p.y + L.ch) {
-        if (!canPay(BOOSTER_PRICE) && !freeReady()) { game.toast('Pas assez de MemeCoins !', GOLD_L); return; }
+        if (!canPay(BOOSTER_PRICE) && !freeReady()) { SFX.play('error'); game.toast('Pas assez de MemeCoins !', GOLD_L, true); return; }
         this.parts.burst(x, y, partCol(c.r), 30, 80, 300, 'glow');
+        SFX.play('fight'); FX.ring(x, y, partCol(c.r), 200, .5, 8);
         this.start(c);
       }
     });
@@ -160,10 +184,11 @@ class AutoSpin {
       if (p.y > H || p.y + L.ch < L.head - 30) return;
       const ap = eob(clamp((this.t - i * .04) / .4));
       if (ap <= .01) return;
-      const h = this.hover[i];
+      const h = this.hover[i], cx = p.x + L.cw / 2, cy = p.y + L.ch / 2 - 8 * h, tilt = tiltTo(cx, cy, L.cw, L.ch, h);
       g.save();
-      g.translate(p.x + L.cw / 2, p.y + L.ch / 2 - 8 * h); g.scale(ap * (1 + .07 * h), ap * (1 + .07 * h));
-      drawFront(g, c, -L.cw / 2, -L.ch / 2, L.cw, L.ch, this.t);
+      g.translate(cx, cy); g.scale(ap * (1 + .07 * h), ap * (1 + .07 * h));
+      if (tilt) tilt3d(g, tilt.x, tilt.y);
+      drawFront(g, c, -L.cw / 2, -L.ch / 2, L.cw, L.ch, this.t, tilt);
       if (count(c.id)) countBadge(g, count(c.id), c.r, -L.cw / 2, -L.ch / 2, L.cw);
       g.restore();
     });
@@ -183,6 +208,7 @@ class AutoSpin {
       rr(g, -L.gw / 2, -L.gh / 2, L.gw, L.gh, 22 * L.gw / 240); g.fillStyle = 'rgba(10,12,16,.45)'; g.fill();
     }
     g.restore();
+    if (!win && this.phase === 'run') crosshair(g, L.gx, L.gy, L.gw * .32, .55 + .25 * Math.sin(t * 6), t);
     g.font = font(800, 14); g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillStyle = win ? GOLD_L : 'rgba(255,255,255,.6)';
     g.fillText(win ? 'TROUVÉE !' : 'CIBLE', L.gx, L.gy - L.gh / 2 - 14);
@@ -205,10 +231,11 @@ class AutoSpin {
     // dernier booster
     this.last.forEach((r, i) => {
       const ap = eob(clamp(this.lastT / .18)), x = L.rowX[i], y = L.rowY + L.rh / 2;
-      const hit = r.card === c;
+      const hit = r.card === c, flip = Math.abs(Math.cos((1 - eoc(clamp((this.lastT - i * .03) / .2))) * Math.PI));
       if (hit) radialGlow(g, x, y, L.rh * .8, a => glowStyle(r.card.r, t, a), .5);
+      if (rank(r.card.r) >= 3) rays(g, x, y, L.rh * .8, t * .6, a => glowStyle(r.card.r, t, a), .2, 12);
       g.save();
-      g.translate(x, y); g.scale(ap, ap);
+      g.translate(x, y); g.scale(ap * Math.max(.03, flip), ap);
       drawFront(g, r.card, -L.rw / 2, -L.rh / 2, L.rw, L.rh, t);
       if (r.isNew) badge(g, 'NOUVEAU', THEME.gold, THEME.steel, -L.rw / 2, -L.rh / 2, L.rw, t);
       g.restore();

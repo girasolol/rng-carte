@@ -8,8 +8,9 @@ class Gadgets {
     this.items = GADGETS.map(gd => ({
       gd,
       btn: new Btn('ACHETER', ...BTN.sell, () => this.press(gd), {
-        onDisabled: () => game.toast('Pas assez de MemeCoins !', GOLD_L),
+        onDisabled: () => game.toast('Pas assez de MemeCoins !', GOLD_L, true),
       }),
+      hover: 0, flash: 0,
     }));
     this.slots = Math.max(GADGET_SLOTS, GADGETS.length);
   }
@@ -38,9 +39,14 @@ class Gadgets {
     if (hasGadget(gd.id)) { this.use(gd); return; }
     if (!buyGadget(gd)) return;
     const i = GADGETS.indexOf(gd), L = this.L, y = L.top + i * (L.ph + L.gap) + L.ph / 2;
+    this.items[i].flash = 1;
+    SFX.play('unlock');
     this.parts.burst(L.px + L.pw / 2, y, THEME.goldLight, 80, 120, 520, 'star');
     this.parts.burst(L.px + L.pw / 2, y, THEME.steelLight, 50, 140, 480, 'conf');
-    game.toast('Gadget débloqué : ' + gd.name + ' !', GOLD_L);
+    this.parts.burst(L.px + L.pw / 2, y, THEME.goldLight, 50, 200, 700, 'spark');
+    FX.ring(L.px + L.pw / 2, y, THEME.goldLight, L.pw * .7, .7, 12); FX.flash(THEME.goldLight, .35, .5); FX.shake(.4);
+    BG.pulse(THEME.gold, .5);
+    game.toast('Gadget débloqué : ' + gd.name + ' !', GOLD_L, true);
   }
   /** Ce que fait chaque gadget quand on clique sur UTILISER */
   use(gd) {
@@ -52,7 +58,13 @@ class Gadgets {
   }
   update(dt) {
     this.t += dt; this.lay();
-    for (const it of this.items) it.btn.update(dt);
+    this.items.forEach((it, i) => {
+      it.btn.update(dt);
+      const y = this.L.top + i * (this.L.ph + this.L.gap);
+      const over = ptr.x > this.L.px && ptr.x < this.L.px + this.L.pw && ptr.y > y && ptr.y < y + this.L.ph;
+      it.hover = approach(it.hover, over ? 1 : 0, 10, dt);
+      it.flash = Math.max(0, it.flash - dt * 1.5);
+    });
     this.back.update(dt);
     this.parts.update(dt);
   }
@@ -85,13 +97,25 @@ class Gadgets {
     this.parts.draw(g);
   }
   drawItem(g, it, y) {
-    const L = this.L, t = this.t, owned = hasGadget(it.gd.id), x = L.px;
-    if (owned) glowRR(g, x, y, L.pw, L.ph, 22, a => `rgba(214,162,64,${a})`, .35 + .1 * Math.sin(t * 3), 14);
-    rr(g, x, y, L.pw, L.ph, 22); g.fillStyle = PANEL; g.fill();
-    g.lineWidth = 2; g.strokeStyle = owned ? 'rgba(232,184,101,.8)' : 'rgba(255,255,255,.18)'; g.stroke();
+    const L = this.L, t = this.t, owned = hasGadget(it.gd.id), x = L.px, hv = it.hover;
+    if (owned || hv > .01) glowRR(g, x, y, L.pw, L.ph, 22, a => `rgba(214,162,64,${a})`, (owned ? .35 + .1 * Math.sin(t * 3) : 0) + .5 * hv + 1.5 * it.flash, 14);
+    rr(g, x, y, L.pw, L.ph, 22);
+    const pg = g.createLinearGradient(x, y, x + L.pw, y + L.ph);
+    pg.addColorStop(0, owned ? 'rgba(42,36,24,.92)' : 'rgba(30,34,42,.92)'); pg.addColorStop(1, 'rgba(16,18,23,.92)');
+    g.fillStyle = pg; g.fill();
+    g.save(); g.clip(); // reflet qui passe sur le panneau
+    const p = ((t * .3 + y * .001) % 1.6) - .3, bx = x - 100 + p * (L.pw + 200);
+    const sh = g.createLinearGradient(bx - 60, y, bx + 60, y + L.ph);
+    sh.addColorStop(0, 'rgba(255,240,200,0)'); sh.addColorStop(.5, `rgba(255,240,200,${.05 + .05 * hv})`); sh.addColorStop(1, 'rgba(255,240,200,0)');
+    g.fillStyle = sh; g.fillRect(x, y, L.pw, L.ph);
+    if (it.flash > 0) { g.fillStyle = `rgba(255,236,170,${it.flash * .5})`; g.fillRect(x, y, L.pw, L.ph); }
+    g.restore();
+    rr(g, x, y, L.pw, L.ph, 22);
+    g.lineWidth = 2; g.strokeStyle = owned ? 'rgba(232,184,101,.8)' : `rgba(255,255,255,${.18 + .2 * hv})`; g.stroke();
     // icône : un petit booster qui tourne
     const is = L.ph - 30, ix = x + 16 + is / 2, iy = y + L.ph / 2;
     rr(g, x + 16, y + 15, is, is, 16); g.fillStyle = 'rgba(255,255,255,.05)'; g.fill();
+    if (owned) radialGlow(g, ix, iy, is * .7, a => `rgba(214,162,64,${a})`, .25 + .1 * Math.sin(t * 2.5));
     if (it.gd.id === 'autospin') {
       g.save(); g.translate(ix, iy);
       g.rotate(owned ? t * 1.4 : 0);

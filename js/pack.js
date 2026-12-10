@@ -190,3 +190,36 @@ function tearClip(g, w, h, tearY, top) {
   for (let i = 0; i < teeth; i++) { g.lineTo(left + i * step + step / 2, tearY + (i % 2 ? amp : -amp)); g.lineTo(left + (i + 1) * step, tearY); }
   g.lineTo(right, far); g.closePath();
 }
+
+/** Petit hasard « fixe » : toujours le même nombre pour les mêmes (i, j) */
+const hash2 = (i, j) => frac(Math.sin(i * 127.1 + j * 311.7) * 43758.5453);
+/**
+ * Fissures de lumière sur le paquet juste avant qu'il se déchire (paquet centré sur 0, 0).
+ * k = 0 (rien) à 1 (fissuré de partout), colFn = couleur de la meilleure carte.
+ */
+function packCracks(g, w, h, k, colFn) {
+  if (k <= .02) return;
+  const s = w / 210, n = 10;
+  g.save();
+  packPath(g, -w / 2, -h / 2, w, h); g.clip();
+  g.globalCompositeOperation = 'lighter';
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  for (let i = 0; i < n; i++) {
+    const show = clamp(k * 1.6 - i / n * .9); // les fissures apparaissent l'une après l'autre
+    if (show <= 0) continue;
+    let a = i / n * Math.PI * 2 + hash2(i, 0), px = (hash2(i, 1) - .5) * 30 * s, py = -22 * s + (hash2(i, 2) - .5) * 20 * s;
+    const pts = [[px, py]], steps = Math.ceil(9 * show);
+    for (let j = 0; j < steps; j++) {
+      a += (hash2(i, j + 3) - .5) * 1.1;
+      const len = (10 + hash2(i, j + 40) * 12) * s;
+      px += Math.cos(a) * len; py += Math.sin(a) * len;
+      pts.push([px, py]);
+    }
+    for (const [lw, al] of [[9, .18], [4, .5], [1.6, 1]]) {
+      g.lineWidth = lw * s * (.6 + .4 * show);
+      g.strokeStyle = al === 1 ? `rgba(255,255,255,${show})` : colFn(al * show);
+      g.beginPath(); pts.forEach(([x, y], j) => j ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+    }
+  }
+  g.restore();
+}

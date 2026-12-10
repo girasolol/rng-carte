@@ -7,15 +7,23 @@ const powerOf = c => Math.round((c.atk + c.def) * POWER[c.r]);
 /** Durée de chaque action quand on rejoue le combat (secondes) */
 const BOSS_ANIM = { hit: .5, smash: .75, aoe: .95, enrage: 1.1, roulette: 2.6 };
 
-function hpBar(g, x, y, w, h, frac, c1, c2) {
+/** Barre de vie. ghost = l'ancienne vie (partie blanche qui descend en retard quand on prend un coup) */
+function hpBar(g, x, y, w, h, frac, c1, c2, ghost = 0) {
   rr(g, x, y, w, h, h / 2); g.fillStyle = 'rgba(0,0,0,.55)'; g.fill();
   g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,.18)'; g.stroke();
+  const gw = Math.max(0, w * Math.min(1, ghost));
+  if (gw > w * frac + 1) { rr(g, x, y, gw, h, h / 2); g.fillStyle = 'rgba(255,240,220,.8)'; g.fill(); }
   const fw = Math.max(0, w * frac);
   if (fw > 2) {
     rr(g, x, y, fw, h, h / 2);
     const gr = g.createLinearGradient(x, 0, x + w, 0);
     gr.addColorStop(0, c1); gr.addColorStop(1, c2);
     g.fillStyle = gr; g.fill();
+    g.save(); g.clip(); // reflet
+    const gl = g.createLinearGradient(0, y, 0, y + h);
+    gl.addColorStop(0, 'rgba(255,255,255,.4)'); gl.addColorStop(.5, 'rgba(255,255,255,0)');
+    g.fillStyle = gl; g.fillRect(x, y, fw, h);
+    g.restore();
   }
 }
 
@@ -27,12 +35,13 @@ class Boss {
     this.auto = new Btn('ÉQUIPE AUTO', ...BTN.alt, () => { this.setTeam(this.bestTeam()); game.toast('Meilleure équipe choisie !', GOLD_L); });
     this.fightBtn = new Btn('COMBATTRE', ...BTN.main, () => this.start(), { onDisabled: () => game.toast(this.blockReason(), GOLD_L) });
     this.done = new Btn('VALIDER', ...BTN.main, () => { this.mode = 'prep'; });
-    this.cont = new Btn('CONTINUER', ...BTN.main, () => { this.mode = 'prep'; this.t = 0; });
+    this.cont = new Btn('CONTINUER', ...BTN.main, () => { this.mode = 'prep'; this.t = 0; this.slammed = false; BG.mood(null); });
     this.rouletteBtn = new Btn('ROULETTE RUSSE', [201, 48, 44], [110, 20, 20], () => { this.pendingRoulette = true; this.rouletteBtn.visible = false; });
     this.rouletteBtn.visible = false;
     this.pick = { scroll: 0, hover: [] };
     this.slotHover = [0, 0, 0];
-    this.floats = []; this.flash = 0; this.bossShake = 0; this.heroes = [];
+    this.floats = []; this.flash = 0; this.bossShake = 0; this.heroes = []; this.slashes = []; this.bossHit = 0;
+    this.fireworks = 0; this.slammed = false;
     this.load();
   }
   /** (Re)charge le boss de la période actuelle */
@@ -112,52 +121,76 @@ class Boss {
     const battle = startBossFight(this.team);
     if (!battle) return;
     this.battle = battle; this.mode = 'fight'; this.cur = null; this.evT = 0; this.applied = false; this.speed = 1; this.endT = 0;
+    this.introT = 1.1; this.fightT = 0; // « FIGHT ! » avant le premier coup
+    SFX.play('fight'); FX.flash([255, 60, 60], .4, .4); FX.shake(.4); BG.mood([200, 40, 40]);
     this.pendingRoulette = false; this.isNew = false; this.over = false; this.claimed = false;
-    this.heroes = this.team.map(c => { const f = fighter(c); return { card: c, hp: f.maxHp, shown: f.maxHp, maxHp: f.maxHp, shake: 0 }; });
+    this.heroes = this.team.map(c => { const f = fighter(c); return { card: c, hp: f.maxHp, shown: f.maxHp, ghost: f.maxHp, gT: 0, maxHp: f.maxHp, shake: 0 }; });
     const bf = bossFighter(this.boss);
-    this.bossHp = this.bossShown = this.bossMax = bf.maxHp;
-    this.bossShake = 0; this.flash = 0; this.floats = [];
+    this.bossHp = this.bossShown = this.bossGhost = this.bossMax = bf.maxHp; this.bossGT = 0;
+    this.bossShake = 0; this.flash = 0; this.floats = []; this.slashes = [];
   }
-  float(txt, x, y, col, size) { this.floats.push({ txt, x, y, col, size, t: 0 }); }
+  float(txt, x, y, col, size) { this.floats.push({ txt, x, y, col, size, t: 0, rot: (Math.random() - .5) * .3 }); }
+  /** Coup de lame lumineux sur une carte */
+  slash(x, y, col, big) { this.slashes.push({ x, y, col, big, t: 0, a: -2.4 + (Math.random() - .5) * .8 }); }
   /** Applique l'action en cours (au moment de l'impact) */
   apply(e) {
     const L = this.L;
     if (e.type === 'hit') {
-      const h = this.heroes[e.from];
-      this.bossHp = e.hp; this.bossShake = e.crit ? 1 : .6;
+      const h = this.heroes[e.from], col = partCol(h.card.r);
+      this.bossHp = e.hp; this.bossShake = e.crit ? 1 : .6; this.bossHit = 1; this.bossGT = .35;
       this.float((e.crit ? 'CRITIQUE ! -' : '-') + fmtNum(e.dmg), L.bx + (Math.random() - .5) * L.bw * .5, L.by - L.bh * .2,
-        e.crit ? '#FFE58A' : '#FFFFFF', e.crit ? 30 : 24);
-      this.parts.burst(L.bx, L.by, partCol(h.card.r), e.crit ? 40 : 18, 80, e.crit ? 420 : 280, 'glow');
+        e.crit ? '#FFE58A' : '#FFFFFF', e.crit ? 34 : 26);
+      this.parts.burst(L.bx, L.by, col, e.crit ? 40 : 18, 80, e.crit ? 420 : 280, 'glow');
+      this.parts.burst(L.bx, L.by, col, e.crit ? 40 : 16, 200, e.crit ? 800 : 500, 'spark');
+      this.slash(L.bx, L.by, col || [255, 255, 255], e.crit);
+      FX.ring(L.bx, L.by, col, L.bh * (e.crit ? 1.2 : .7), .4, e.crit ? 12 : 6);
+      if (e.crit) { SFX.play('crit'); FX.slowmo(.25, .3); FX.flash([255, 230, 140], .35, .3); FX.shake(.55); FX.punch(1); }
+      else { SFX.play('hit'); FX.shake(.18); FX.punch(.4); }
     } else if (e.type === 'smash' || e.type === 'aoe') {
       const hits = e.type === 'aoe' ? e.hits : [e];
       for (const hh of hits) {
         const h = this.heroes[hh.to], s = L.slots[hh.to];
-        h.hp = hh.hp; h.shake = 1;
-        this.float('-' + fmtNum(hh.dmg), s.x, s.y - L.sh * .2, '#FF7A7A', 24);
+        h.hp = hh.hp; h.shake = 1; h.gT = .35;
+        this.float('-' + fmtNum(hh.dmg), s.x, s.y - L.sh * .2, '#FF7A7A', 26);
         this.parts.burst(s.x, s.y, [255, 90, 90], 16, 80, 300, 'glow');
-        if (!h.hp) { this.float('KO', s.x, s.y + 10, '#B8C0CE', 34); this.parts.burst(s.x, s.y, THEME.steelLight, 30, 60, 260, 'star'); }
+        this.parts.burst(s.x, s.y, [255, 120, 90], 14, 150, 450, 'spark');
+        if (e.type === 'smash') { this.slash(s.x, s.y, [255, 70, 70], true); this.parts.burst(s.x, s.y, partCol(h.card.r), 10, 100, 360, 'shard'); }
+        if (!h.hp) {
+          this.float('KO', s.x, s.y + 10, '#B8C0CE', 38); SFX.play('ko');
+          this.parts.burst(s.x, s.y, THEME.steelLight, 30, 60, 260, 'star'); this.parts.burst(s.x, s.y, null, 10, 20, 120, 'smoke');
+        }
       }
-      if (e.type === 'aoe') { this.flash = .5; this.float('ATTAQUE DE ZONE !', L.bx, L.by - L.bh / 2 - 10, '#FF7A7A', 26); }
+      if (e.type === 'aoe') {
+        SFX.play('aoe');
+        this.flash = .5; this.float('ATTAQUE DE ZONE !', L.bx, L.by - L.bh / 2 - 10, '#FF7A7A', 28);
+        FX.ring(L.bx, L.by, [255, 60, 60], Math.max(W, H) * 1.1, .8, 30); FX.ring(L.bx, L.by, [255, 160, 90], Math.max(W, H) * .8, .7, 10, .08);
+        FX.shake(.75); FX.hurt(.8);
+      } else { SFX.play('smash'); FX.shake(.5); FX.hurt(.55); }
     } else if (e.type === 'roulette') {
       this.flash = 1;
+      SFX.play('bang'); FX.shake(1.1); FX.punch(1);
       if (e.good) { // BANG sur le boss
-        this.bossHp = e.hp; this.bossShake = 1;
+        this.bossHp = e.hp; this.bossShake = 1; this.bossHit = 1; this.bossGT = .5;
+        FX.ring(L.bx, L.by, THEME.goldLight, Math.max(W, H), .8, 24);
         this.float('BANG ! -' + fmtNum(e.dmg), L.bx, L.by - L.bh * .15, '#FFE58A', 42);
         this.parts.burst(L.bx, L.by, THEME.goldLight, 90, 160, 620, 'star');
         this.parts.burst(L.bx, L.by, [255, 120, 60], 60, 140, 520, 'glow');
       } else { // BANG sur l'équipe
         this.float('BANG… SUR TON ÉQUIPE !', W / 2, H * .45, '#FF7A7A', 34);
+        FX.hurt(1);
         for (const hh of e.hits) {
           const h = this.heroes[hh.to], s = L.slots[hh.to];
-          h.hp = hh.hp; h.shake = 1;
+          h.hp = hh.hp; h.shake = 1; h.gT = .5;
           this.float('-' + fmtNum(hh.dmg), s.x, s.y - L.sh * .2, '#FF7A7A', 26);
           this.parts.burst(s.x, s.y, [255, 70, 70], 30, 100, 380, 'glow');
           if (!h.hp) this.float('KO', s.x, s.y + 10, '#B8C0CE', 34);
         }
       }
     } else if (e.type === 'enrage') {
-      this.float('LE BOSS S\'ÉNERVE !', L.bx, L.by - L.bh / 2 - 10, '#FF7A7A', 30);
+      this.float('LE BOSS S\'ÉNERVE !', L.bx, L.by - L.bh / 2 - 10, '#FF7A7A', 32);
       this.flash = .8;
+      SFX.play('roar'); FX.shake(1.2); FX.hurt(1); BG.pulse([255, 40, 40], .7);
+      FX.ring(L.bx, L.by, [255, 40, 40], Math.max(W, H) * 1.2, 1, 30);
       this.heroes.forEach(h => { h.hp = 0; h.shake = 1; });
     }
   }
@@ -165,11 +198,17 @@ class Boss {
     this.mode = 'result'; this.rt = 0;
     const L = this.L;
     if (this.battle.win) {
+      SFX.play('victory'); setTimeout(() => SFX.play('reveal', rank(this.boss.r)), 700);
       this.parts.burst(W / 2, H / 2, THEME.goldLight, 140, 160, 760, 'star');
       this.parts.burst(W / 2, H / 2, partCol(this.boss.r), 100, 140, 620, 'glow');
       this.parts.burst(W / 2, H / 2 - 40, null, 90, 200, 640, 'conf');
-      this.flash = 1;
-    } else this.parts.burst(L.bx, L.by, [255, 90, 90], 50, 80, 360, 'glow');
+      FX.ring(W / 2, H / 2, THEME.goldLight, Math.max(W, H), 1, 22); FX.shake(.6);
+      BG.mood(partCol(this.boss.r) || [255, 59, 107]); BG.pulse(THEME.goldLight, .7);
+      this.flash = 1; this.fireworks = 3.5;
+    } else {
+      SFX.play('defeat'); BG.mood([70, 75, 90]);
+      this.parts.burst(L.bx, L.by, [255, 90, 90], 50, 80, 360, 'glow');
+    }
   }
 
   update(dt) {
@@ -177,12 +216,21 @@ class Boss {
     if (this.mode === 'prep' && bossPeriod() !== this.period) { this.load(); game.toast('Un nouveau boss est apparu !', GOLD_L); }
     this.lay();
     const L = this.L;
-    if (this.mode === 'fight') {
+    // à l'arrivée, le boss tombe du ciel et écrase le sol
+    if (!this.slammed && this.t > .45) {
+      this.slammed = true;
+      if (this.mode === 'prep' && !bossWon()) { SFX.play('smash'); FX.shake(.45); FX.ring(L.bx, L.by + L.bh * .4, [255, 80, 80], L.bh * 1.3, .6, 10); this.parts.burst(L.bx, L.by + L.bh / 2, null, 14, 40, 200, 'smoke'); }
+    }
+    if (this.mode === 'fight' && this.introT > 0) { this.introT -= dt; this.fightT += dt; }
+    else if (this.mode === 'fight') {
+      this.fightT += dt;
       // On prend le coup suivant seulement quand le précédent est fini (la roulette peut s'intercaler)
       if (!this.cur && !this.over) {
         if (this.pendingRoulette) { this.cur = this.battle.roulette(); this.pendingRoulette = false; }
         if (!this.cur) this.cur = this.battle.next();
         if (!this.cur) this.over = true;
+        if (this.cur && this.cur.type === 'roulette') { SFX.play('spin', BOSS_ANIM.roulette * .72 / Math.min(this.speed, 1.5)); Sound.duck(.2, 2.5); }
+        if (this.cur && this.cur.type === 'enrage') SFX.play('tease');
         // victoire : la carte est donnée et sauvegardée tout de suite
         if (this.battle.done && this.battle.win && !this.claimed) { this.isNew = claimBossWin(this.boss); this.claimed = true; }
       }
@@ -197,7 +245,24 @@ class Boss {
     }
     if (this.mode === 'fight' || this.mode === 'result') {
       this.bossShown = approach(this.bossShown, this.bossHp, 10, dt);
-      for (const h of this.heroes) { h.shown = approach(h.shown, h.hp, 10, dt); h.shake = Math.max(0, h.shake - dt * 3); }
+      // la partie blanche de la barre de vie attend un peu, puis rattrape
+      if ((this.bossGT -= dt) <= 0) this.bossGhost = approach(this.bossGhost, this.bossShown, 4, dt);
+      for (const h of this.heroes) {
+        h.shown = approach(h.shown, h.hp, 10, dt); h.shake = Math.max(0, h.shake - dt * 3);
+        if ((h.gT -= dt) <= 0) h.ghost = approach(h.ghost, h.shown, 4, dt);
+      }
+      this.bossHit = Math.max(0, this.bossHit - dt * 5);
+      for (const sl of this.slashes) sl.t += dt;
+      this.slashes = this.slashes.filter(sl => sl.t < .4);
+      if (this.fireworks > 0) { // feux d'artifice de la victoire
+        this.fireworks -= dt;
+        if (Math.random() < dt * 5) {
+          const x = W * (.1 + Math.random() * .8), y = H * (.1 + Math.random() * .45), c = [THEME.goldLight, null, partCol(this.boss.r)][Math.floor(Math.random() * 3)];
+          this.parts.burst(x, y, c, 46, 80, 360, 'spark'); this.parts.burst(x, y, c, 20, 40, 220, 'glow');
+          FX.ring(x, y, c, 120, .5, 4);
+          SFX.play('boom');
+        }
+      }
       this.bossShake = Math.max(0, this.bossShake - dt * 3);
       this.flash = Math.max(0, this.flash - dt * 2);
       for (const f of this.floats) f.t += dt;
@@ -205,9 +270,14 @@ class Boss {
       if (this.mode === 'fight') game.cursor = true;
     }
     if (this.mode === 'result') this.rt += dt;
+    if (!bossWon() && Math.random() < dt * 14) { // braises rouges qui montent autour du boss
+      this.parts.emit(L.bx + (Math.random() - .5) * L.bw * 1.2, L.by + L.bh * (.2 + Math.random() * .3), (Math.random() - .5) * 30, -40 - Math.random() * 60,
+        Math.random() < .7 ? [255, 70, 40] : partCol(this.boss.r), 'ember');
+    }
     if (this.mode === 'prep') {
       L.slots.forEach((s, i) => {
         const over = Math.abs(ptr.x - s.x) < L.sw / 2 && Math.abs(ptr.y - s.y) < L.sh / 2;
+        if (over && this.slotHover[i] < .05 && ptr.mouse) SFX.play('hover');
         this.slotHover[i] = approach(this.slotHover[i], over ? 1 : 0, 12, dt);
         if (over) game.cursor = true;
       });
@@ -226,7 +296,7 @@ class Boss {
 
   click(x, y) {
     const L = this.L;
-    if (this.mode === 'fight') { if (!this.rouletteBtn.click(x, y)) this.speed = 3; return; } // touche = accélérer
+    if (this.mode === 'fight') { if (!this.rouletteBtn.click(x, y) && this.speed < 3) { this.speed = 3; SFX.play('click'); } return; } // touche = accélérer
     if (this.mode === 'result') { this.cont.click(x, y); return; }
     if (this.mode === 'pick') {
       if (this.done.click(x, y)) return;
@@ -235,19 +305,19 @@ class Boss {
         const p = this.pickPos(i);
         if (x < p.x || x > p.x + L.pcw || y < p.y || y > p.y + L.pch) return;
         const j = this.team.indexOf(c);
-        if (j >= 0) this.setTeam(this.team.filter(k => k !== c));
-        else if (this.team.length >= BOSS_TEAM) game.toast(`${BOSS_TEAM} cartes max ! Retire-en une d'abord.`, GOLD_L);
-        else if (c.r === 'DIVIN' && this.team.some(k => k.r === 'DIVIN')) game.toast('1 seule carte divine par équipe !', GOLD_L);
-        else { this.setTeam([...this.team, c]); this.parts.burst(x, y, partCol(c.r), 20, 60, 240, 'glow'); }
+        if (j >= 0) { this.setTeam(this.team.filter(k => k !== c)); SFX.play('back'); }
+        else if (this.team.length >= BOSS_TEAM) { SFX.play('error'); game.toast(`${BOSS_TEAM} cartes max ! Retire-en une d'abord.`, GOLD_L, true); }
+        else if (c.r === 'DIVIN' && this.team.some(k => k.r === 'DIVIN')) { SFX.play('error'); game.toast('1 seule carte divine par équipe !', GOLD_L, true); }
+        else { this.setTeam([...this.team, c]); SFX.play('flip'); this.parts.burst(x, y, partCol(c.r), 20, 60, 240, 'glow'); FX.ring(x, y, partCol(c.r), 80, .35, 4); }
       });
       return;
     }
     for (const b of [this.back, this.auto, this.fightBtn]) if (b.click(x, y)) return;
     L.slots.forEach((s, i) => {
       if (Math.abs(x - s.x) > L.sw / 2 || Math.abs(y - s.y) > L.sh / 2) return;
-      if (this.team[i]) this.setTeam(this.team.filter((c, j) => j !== i)); // retirer la carte
-      else if (!this.eligible().length) game.toast('Aucune carte autorisée… ouvre des boosters !', GOLD_L);
-      else { this.mode = 'pick'; this.pick.scroll = 0; }
+      if (this.team[i]) { this.setTeam(this.team.filter((c, j) => j !== i)); SFX.play('back'); } // retirer la carte
+      else if (!this.eligible().length) { SFX.play('error'); game.toast('Aucune carte autorisée… ouvre des boosters !', GOLD_L, true); }
+      else { this.mode = 'pick'; this.pick.scroll = 0; SFX.play('zoom'); }
     });
   }
   drag(dy) { if (this.mode === 'pick') this.pick.scroll = clamp(this.pick.scroll - dy, 0, this.L.pMax); }
@@ -264,7 +334,6 @@ class Boss {
     const L = this.L, t = this.t, P = L.P;
     if (!L.slots) this.lay();
     g.save();
-    if (this.mode === 'fight' && this.bossShake > .3) g.translate((Math.random() - .5) * 8 * this.bossShake, (Math.random() - .5) * 8 * this.bossShake);
     // Haut
     g.font = font(800, P ? 44 : 42);
     const tg = g.createLinearGradient(0, 70, 0, 110);
@@ -276,6 +345,7 @@ class Boss {
 
     this.drawBoss(g);
     this.drawTeam(g);
+    this.drawSlashes(g);
     if (this.mode === 'prep') this.drawInfo(g);
     if (this.mode === 'fight') {
       g.font = font(700, 15); g.fillStyle = `rgba(255,255,255,${.4 + .2 * Math.sin(t * 4)})`; g.textAlign = 'center';
@@ -291,17 +361,48 @@ class Boss {
       if (this.cur && this.cur.type === 'roulette') this.drawRoulette(g);
     }
     for (const f of this.floats) {
-      const a = 1 - clamp((f.t - .8) / .4), pop = eob(clamp(f.t / .25));
-      g.save(); g.globalAlpha = a; g.translate(f.x, f.y - f.t * 50); g.scale(pop, pop);
-      g.font = font(800, f.size); otext(g, f.txt, 0, 0, f.col, INKS, 6);
+      const a = 1 - clamp((f.t - .8) / .4), pop = lerp(1.8, 1, eob(clamp(f.t / .22)));
+      g.save(); g.globalAlpha = a; g.translate(f.x, f.y - eoc(clamp(f.t / 1.2)) * 60); g.rotate(f.rot * (1 - clamp(f.t * 4))); g.scale(pop, pop);
+      g.font = font(800, f.size); otext(g, f.txt, 0, 0, f.col, INKS, 7);
       g.restore();
     }
+    if (this.mode === 'fight' && this.fightT < 1.3) this.drawFightIntro(g);
     g.restore();
     for (const b of [this.back, this.auto, this.fightBtn]) b.draw(g, t);
     this.parts.draw(g);
     if (this.mode === 'pick') this.drawPicker(g);
     if (this.mode === 'result') this.drawResult(g);
     if (this.flash > 0 && this.mode !== 'prep') { g.fillStyle = `rgba(255,255,255,${this.flash * .5})`; g.fillRect(0, 0, W, H); }
+  }
+  /** « FIGHT ! » au début du combat */
+  drawFightIntro(g) {
+    const age = this.fightT, a = 1 - clamp((age - .9) / .4);
+    g.save();
+    g.globalAlpha = a;
+    const bh = 130 * eoc(clamp(age / .2));
+    g.fillStyle = 'rgba(8,4,4,.75)'; g.fillRect(0, H / 2 - bh / 2, W, bh);
+    const lg = g.createLinearGradient(0, 0, W, 0);
+    lg.addColorStop(0, 'rgba(255,60,60,0)'); lg.addColorStop(.5, 'rgba(255,60,60,.9)'); lg.addColorStop(1, 'rgba(255,60,60,0)');
+    g.fillStyle = lg; g.fillRect(0, H / 2 - bh / 2 - 2, W, 4); g.fillRect(0, H / 2 + bh / 2 - 2, W, 4);
+    slamText(g, 'COMBAT !', W / 2, H / 2, Math.min(96, W / 7), age - .05, () => {
+      const gr = g.createLinearGradient(0, -40, 0, 40); gr.addColorStop(0, '#FFE1D6'); gr.addColorStop(1, '#FF4B4B'); return gr;
+    }, INKS, .05);
+    g.restore();
+  }
+  /** Coups de lame (arc de lumière) */
+  drawSlashes(g) {
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    g.lineCap = 'round';
+    for (const sl of this.slashes) {
+      const p = sl.t / .4, r = (sl.big ? 1.2 : .85) * this.L.bw * .5, a0 = sl.a, a1 = a0 + 2.2 * eoc(clamp(p * 2.5));
+      const fade = 1 - clamp((p - .3) / .7);
+      for (const [lw, al, c] of [[sl.big ? 26 : 16, .25, sl.col], [sl.big ? 10 : 6, .8, sl.col], [sl.big ? 4 : 2.5, 1, WHITE]]) {
+        g.lineWidth = lw * fade; g.strokeStyle = rgb(c, al * fade);
+        g.beginPath(); g.arc(sl.x - r * .3, sl.y + r * .3, r, a0, a1); g.stroke();
+      }
+    }
+    g.restore();
   }
   /** Animation de la roulette russe : le barillet tourne, ralentit... puis BANG */
   drawRoulette(g) {
@@ -329,6 +430,7 @@ class Boss {
   bossPos() {
     const L = this.L;
     let x = L.bx, y = L.by + Math.sin(this.t * 1.6) * 6, s = 1;
+    if (this.mode === 'prep' && this.t < .45) y -= (1 - eic(this.t / .45)) * (L.by + L.bh); // il tombe du ciel
     if (this.mode === 'fight' && this.cur) {
       const e = this.cur, k = Math.sin(clamp(this.evT / BOSS_ANIM[e.type]) * Math.PI);
       if (e.type === 'smash') { const tg = L.slots[e.to]; x += (tg.x - x) * .35 * k; y += (tg.y - y) * .35 * k; }
@@ -341,13 +443,16 @@ class Boss {
     const p = this.bossPos(), cf = a => glowStyle(b.r, t, a);
     if (!won) {
       rays(g, p.x, p.y, L.bh * .95, t * .3, cf, .22, 16);
+      rays(g, p.x, p.y, L.bh * 1.1, -t * .2, a => `rgba(255,50,50,${a})`, .12 + .05 * Math.sin(t * 2), 9);
       radialGlow(g, p.x, p.y, L.bh * .8, a => `rgba(255,70,70,${a})`, .16 + .06 * Math.sin(t * 3)); // aura menaçante
       radialGlow(g, p.x, p.y, L.bh * .7, cf, .3);
     }
     g.save();
     g.translate(p.x, p.y); g.scale(p.s, p.s);
+    if (this.bossShake > 0 && this.mode !== 'prep') g.translate(Math.sin(t * 70) * 7 * this.bossShake, 0);
     drawFront(g, b, -L.bw / 2, -L.bh / 2, L.bw, L.bh, t);
     if (this.mode !== 'prep' && this.bossShake > 0) { rr(g, -L.bw / 2, -L.bh / 2, L.bw, L.bh, 22 * L.bw / 240); g.fillStyle = `rgba(255,60,60,${this.bossShake * .35})`; g.fill(); }
+    if (this.bossHit > 0) { rr(g, -L.bw / 2, -L.bh / 2, L.bw, L.bh, 22 * L.bw / 240); g.fillStyle = `rgba(255,255,255,${this.bossHit * .6})`; g.fill(); }
     if (won) {
       rr(g, -L.bw / 2, -L.bh / 2, L.bw, L.bh, 22 * L.bw / 240); g.fillStyle = 'rgba(8,9,12,.6)'; g.fill();
       g.save(); g.rotate(-.25); g.font = font(800, 44 * L.bw / 240); otext(g, 'VAINCU', 0, 0, GOLD_L, INKS, 7 * L.bw / 240); g.restore();
@@ -361,7 +466,7 @@ class Boss {
     const bf = bossFighter(b), inFight = this.mode === 'fight' || this.mode === 'result';
     const shown = inFight ? this.bossShown : bf.maxHp, max = bf.maxHp;
     const bw = Math.min(L.bw * 1.15, 300);
-    hpBar(g, L.bx - bw / 2, y0 + 14, bw, 14, shown / max, '#8C1C1C', '#FF5A5A');
+    hpBar(g, L.bx - bw / 2, y0 + 14, bw, 14, shown / max, '#8C1C1C', '#FF5A5A', inFight ? this.bossGhost / max : 0);
     g.font = font(700, 12); g.fillStyle = '#fff';
     g.fillText(`${fmtNum(Math.round(shown))} / ${fmtNum(max)} PV`, L.bx, y0 + 21.5);
   }
@@ -402,7 +507,7 @@ class Boss {
       const dead = h && h.hp <= 0;
       g.save();
       g.translate(x, y); g.scale(1 + .05 * hv, 1 + .05 * hv);
-      if (dead) { g.rotate(.12); g.globalAlpha = .55; }
+      if (dead) { g.rotate(.12); g.globalAlpha = .55; g.translate(0, 10); }
       drawFront(g, c, -L.sw / 2, -L.sh / 2, L.sw, L.sh, t);
       if (dead) {
         rr(g, -L.sw / 2, -L.sh / 2, L.sw, L.sh, 22 * L.sw / 240); g.fillStyle = 'rgba(8,9,12,.65)'; g.fill();
@@ -418,7 +523,7 @@ class Boss {
       const yb = s.y + L.sh / 2 + 14;
       g.textAlign = 'center'; g.textBaseline = 'middle';
       if (h) {
-        hpBar(g, s.x - L.sw / 2, yb - 5, L.sw, 11, h.shown / h.maxHp, '#2E7D4F', '#5BE38F');
+        hpBar(g, s.x - L.sw / 2, yb - 5, L.sw, 11, h.shown / h.maxHp, '#2E7D4F', '#5BE38F', h.ghost / h.maxHp);
       } else {
         g.font = font(800, 14); g.fillStyle = GOLD_L; g.fillText('Puissance ' + fmtNum(powerOf(c)), s.x, yb);
       }

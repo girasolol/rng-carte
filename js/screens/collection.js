@@ -111,6 +111,7 @@ class Collection {
       this.cards.forEach((c, i) => {
         const p = this.cardPos(i);
         const over = this.inGrid(ptr.y) && ptr.x >= p.x && ptr.x <= p.x + L.cw && ptr.y >= p.y && ptr.y <= p.y + L.ch;
+        if (over && this.hover[i] < .05 && ptr.mouse) SFX.play('hover');
         this.hover[i] = approach(this.hover[i], over ? 1 : 0, 12, dt);
         if (over && this.canView(c)) game.cursor = true;
       });
@@ -129,9 +130,10 @@ class Collection {
         const y = clamp(p.y + L.ch / 2, L.head, H - L.foot);
         game.flyCoins(p.x + L.cw / 2, y, v);
         this.parts.burst(p.x + L.cw / 2, y, GOLD, 25, 80, 280, 'star');
+        this.parts.burst(p.x + L.cw / 2, y, null, 6, 80, 260, 'coin');
       }
     });
-    if (total) game.toast('+' + fmtNum(total) + ' MemeCoins', '#FFE58A');
+    if (total) { game.toast('+' + fmtNum(total) + ' MemeCoins', '#FFE58A', true); FX.shake(.25); }
   }
   doSellOne() {
     const card = this.cards[this.zoom], n = count(card.id), L = this.L;
@@ -141,7 +143,9 @@ class Collection {
     this.confirm = 0;
     game.flyCoins(L.zx, L.zy, v);
     this.parts.burst(L.zx, L.zy, GOLD, 40, 100, 360, 'star');
-    game.toast('+' + fmtNum(v) + ' MemeCoins', '#FFE58A');
+    this.parts.burst(L.zx, L.zy, null, 12, 100, 320, 'coin');
+    FX.ring(L.zx, L.zy, GOLD, L.zh * .7, .5, 8);
+    game.toast('+' + fmtNum(v) + ' MemeCoins', '#FFE58A', true);
     if (count(card.id) === 0) this.closing = true;
   }
   click(x, y) {
@@ -150,7 +154,7 @@ class Collection {
       if (this.sellOne.click(x, y) || this.close.click(x, y)) return;
       const L = this.L;
       if (Math.abs(x - L.zx) < L.zw / 2 && Math.abs(y - L.zy) < L.zh / 2) return;
-      this.closing = true;
+      this.closing = true; SFX.play('back');
       return;
     }
     if (this.back.click(x, y) || this.tab.click(x, y) || this.sellAll.click(x, y)) return;
@@ -161,14 +165,16 @@ class Collection {
         if (this.canView(c)) {
           this.zoom = i; this.zt = 0; this.closing = false; this.confirm = 0;
           this.sellOne.appear = 0; this.close.appear = 0;
+          SFX.play('zoom');
+          if (rank(c.r) >= 3) SFX.play('reveal', Math.min(2, rank(c.r) - 1));
           this.parts.burst(x, y, partCol(c.r), 30, 80, 300, 'glow');
-        } else game.toast('Pas encore trouvée !', STEEL_L);
+        } else { SFX.play('error'); game.toast('Pas encore trouvée !', STEEL_L, true); }
       }
     });
   }
   drag(dy) { if (this.zoom < 0) { this.target = clamp(this.target - dy, 0, this.L.maxScroll); this.scroll = this.target; } }
   key(k) {
-    if (k === 'Escape' || k === 'Backspace') { if (this.zoom >= 0) this.closing = true; else game.go(new Home()); }
+    if (k === 'Escape' || k === 'Backspace') { if (this.zoom >= 0) { this.closing = true; SFX.play('back'); } else game.go(new Home()); }
   }
   draw(g) {
     const L = this.L, t = this.t;
@@ -217,11 +223,15 @@ class Collection {
     const ap = eob(clamp((this.t - i * .06) / .45));
     if (ap <= .01) return;
     const h = this.hover[i], sc = ap * (1 + .07 * h);
+    const cx = p.x + L.cw / 2, cy = p.y + L.ch / 2 - 10 * h;
+    const tilt = this.canView(c) ? tiltTo(cx, cy, L.cw, L.ch, h) : null;
     g.save();
-    g.translate(p.x + L.cw / 2, p.y + L.ch / 2 - 10 * h); g.scale(sc, sc);
+    g.translate(cx, cy); g.scale(sc, sc);
+    if (ap < 1) g.rotate((1 - ap) * .4);
+    if (tilt) tilt3d(g, tilt.x, tilt.y);
     const n = count(c.id);
     if (this.canView(c)) {
-      drawFront(g, c, -L.cw / 2, -L.ch / 2, L.cw, L.ch, this.t);
+      drawFront(g, c, -L.cw / 2, -L.ch / 2, L.cw, L.ch, this.t, tilt);
       if (n > 0) countBadge(g, n, c.r, -L.cw / 2, -L.ch / 2, L.cw);
     } else drawLocked(g, c.r, -L.cw / 2, -L.ch / 2, L.cw, L.ch, this.t);
     g.restore();
@@ -258,10 +268,14 @@ class Collection {
     const from = this.cardPos(this.zoom);
     const cx = lerp(from.x + L.cw / 2, L.zx, e), cy = lerp(from.y + L.ch / 2, L.zy, e) + Math.sin(t * 2) * 5 * f;
     const sc = lerp(L.cw / L.zw, 1, e);
-    const tilt = ptr.mouse ? clamp((ptr.x - L.zx) / 600, -1, 1) * .06 * f : Math.sin(t * 1.2) * .03 * f;
+    // la carte fait un tour sur elle-même en arrivant, puis se penche vers la souris
+    const spin = this.closing ? 1 : Math.cos((1 - eoc(clamp(z * 1.2))) * Math.PI * 2);
+    const tl = ptr.mouse && ptr.x > -900 ? { x: clamp((ptr.x - L.zx) / (L.zw * .9), -1, 1) * f, y: clamp((ptr.y - L.zy) / (L.zh * .9), -1, 1) * f }
+      : { x: Math.sin(t * 1.2) * .5 * f, y: Math.cos(t * .9) * .3 * f };
     g.save();
-    g.translate(cx, cy); g.rotate(tilt + (1 - e) * .3); g.scale(sc, sc);
-    drawFront(g, card, -L.zw / 2, -L.zh / 2, L.zw, L.zh, t);
+    g.translate(cx, cy); g.rotate((1 - e) * .3); g.scale(sc * (Math.abs(spin) < .03 ? .03 : Math.abs(spin)), sc);
+    tilt3d(g, tl.x, tl.y);
+    drawFront(g, card, -L.zw / 2, -L.zh / 2, L.zw, L.zh, t, tl);
     g.restore();
     // infos
     g.save();

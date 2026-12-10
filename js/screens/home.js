@@ -4,7 +4,7 @@
 class Home {
   constructor() {
     this.t = 0; this.parts = new Particles(); this.wasCount = freeCount();
-    this.packHover = 0; this.flash = 0; this.spark = 0; this.L = {};
+    this.packHover = 0; this.spark = 0; this.L = {};
     this.main = new Btn('OUVRIR', ...BTN.main, () => this.open(),
       { onDisabled: () => game.toast('Pas assez de MemeCoins ! Vends des doublons.', GOLD_L) });
     this.coll = new Btn('COLLECTION', ...BTN.alt, () => game.go(new Collection()));
@@ -13,13 +13,20 @@ class Home {
     this.bossBtn = new Btn('BOSS', ...BTN.alt, () => game.go(new Boss()));
     this.codes = new Btn('CODES', ...BTN.alt, () => this.askCode());
     this.btns = [this.main, this.coll, this.market, this.gadgets, this.bossBtn, this.codes];
-    this.tilt = 0;
+    this.tilt = 0; this.pulseT = 0;
+    // cartes qui flottent doucement dans le fond
+    this.floaters = Array.from({ length: 7 }, (_, i) => ({ x: Math.random(), y: Math.random(), z: .4 + Math.random() * .6,
+      rot: Math.random() * 6.28, spin: (Math.random() - .5) * .4, ph: i * 1.7 }));
   }
   /** Bouton CODES : si le code donne une carte, on l'ouvre comme un booster d'une seule carte. */
   askCode() {
     promptCode('Entre un code pour débloquer une récompense.',
       (card, isNew) => game.go(new Opening([{ card, isNew }], { fromCode: true })),
-      () => { this.flash = 1; this.parts.burst(this.L.px, this.L.py, THEME.goldLight, 120, 160, 700, 'star'); });
+      () => {
+        this.parts.burst(this.L.px, this.L.py, THEME.goldLight, 120, 160, 700, 'star');
+        this.parts.burst(this.L.px, this.L.py, null, 60, 200, 800, 'spark');
+        FX.flash(WHITE, .5, .5); FX.ring(this.L.px, this.L.py, null, Math.max(W, H) * .6, .9, 16); FX.shake(.4);
+      });
   }
   lay() {
     const P = H > W * 1.1, L = this.L;
@@ -54,7 +61,10 @@ class Home {
   open(kind) {
     kind = kind || (freeReady() ? 'free' : 'buy');
     const res = openBooster(kind);
-    if (!res) { game.toast('Pas assez de MemeCoins ! Vends des doublons.', GOLD_L); return; }
+    if (!res) { SFX.play('error'); game.toast('Pas assez de MemeCoins ! Vends des doublons.', GOLD_L); return; }
+    const L = this.L;
+    FX.ring(L.px, L.py, THEME.goldLight, L.ph * 1.2, .5, 10); FX.shake(.2);
+    this.parts.burst(L.px, L.py, THEME.goldLight, 40, 150, 500, 'spark');
     game.go(new Opening(res));
   }
   overPack(x, y) { const L = this.L; return Math.abs(x - L.px) < L.pw / 2 && Math.abs(y - L.py) < L.ph / 2; }
@@ -62,12 +72,19 @@ class Home {
     this.t += dt; this.lay();
     const r = freeReady(), n = freeCount(), L = this.L;
     if (n > this.wasCount) { // un booster gratuit de plus en stock
-      this.flash = 1;
+      SFX.play('appear');
+      FX.flash(WHITE, .35, .5); FX.ring(L.px, L.py, THEME.goldLight, L.ph * 1.4, .7, 12);
       this.parts.burst(L.px, L.py, THEME.goldLight, 70, 120, 460, 'star');
       this.parts.burst(L.px, L.py, THEME.steelLight, 60, 150, 500, 'conf');
     }
     this.wasCount = n;
     const over = this.overPack(ptr.x, ptr.y);
+    if (over && this.packHover < .05 && ptr.mouse) SFX.play('hover');
+    if (r) { // une onde part du paquet régulièrement : « ouvre-moi ! »
+      this.pulseT += dt;
+      if (this.pulseT > 2.4) { this.pulseT = 0; FX.ring(L.px, L.py, THEME.gold, L.ph * .95, 1.1, 5); }
+    }
+    for (const f of this.floaters) { f.y -= dt * .012 * f.z; f.rot += f.spin * dt; if (f.y < -.15) { f.y = 1.15; f.x = Math.random(); } }
     this.packHover = approach(this.packHover, over ? 1 : 0, 8, dt);
     // Inclinaison 3D : suit la souris, sinon se balance doucement
     const tt = ptr.mouse && ptr.x > -900 ? clamp((ptr.x - L.px) / (L.pw * 1.6), -1, 1) : Math.sin(this.t * .8) * .5;
@@ -84,7 +101,6 @@ class Home {
     }
     for (const b of this.btns) b.update(dt);
     this.parts.update(dt);
-    this.flash = Math.max(0, this.flash - dt * 1.5);
   }
   drawTitle(g) {
     const title = 'SIGMA 67 RNG', L = this.L;
@@ -93,22 +109,37 @@ class Home {
     const tw = g.measureText(title).width;
     if (tw > W - 40) { size *= (W - 40) / tw; g.font = font(800, size); }
     let x = W / 2 - g.measureText(title).width / 2;
+    radialGlow(g, W / 2, L.titleY, size * 3.2, a => `rgba(214,162,64,${a})`, .14 + .05 * Math.sin(this.t * 2));
     for (let i = 0; i < title.length; i++) {
       const ch = title[i], cw = g.measureText(ch).width;
-      if (ch !== ' ') {
-        const dy = Math.sin(this.t * 2 + i * .45) * 3; // léger flottement
+      // à l'arrivée, les lettres tombent du ciel une par une et rebondissent
+      const drop = clamp((this.t - .1 - i * .05) / .5);
+      if (ch !== ' ' && drop > 0) {
+        const dy = Math.sin(this.t * 2 + i * .45) * 3 - (1 - eob(drop)) * 70; // léger flottement
+        const num = i >= 6 && i <= 7; // le « 67 » est mis en valeur
         g.save();
         g.translate(x + cw / 2, L.titleY + dy);
+        g.rotate(Math.sin(this.t * 1.5 + i) * .03 * (num ? 2 : 1));
+        const sq = 1 + (1 - eob(drop)) * .3; g.scale(1 / sq, sq);
+        g.globalAlpha = clamp(drop * 3);
         const gr = g.createLinearGradient(0, -size * .45, 0, size * .3);
         const shine = .5 + .5 * Math.sin(this.t * 1.6 - i * .5); // reflet qui passe sur les lettres
-        gr.addColorStop(0, rgb(mix(THEME.goldLight, WHITE, .5 * shine)));
-        gr.addColorStop(1, rgb(THEME.gold));
+        if (num) { gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(.5, rgb(mix(THEME.goldLight, WHITE, .5 * shine))); gr.addColorStop(1, '#E8901E'); }
+        else { gr.addColorStop(0, rgb(mix(THEME.goldLight, WHITE, .5 * shine))); gr.addColorStop(1, rgb(THEME.gold)); }
         g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.fillStyle = 'rgba(0,0,0,.45)'; g.fillText(ch, 0, 6);
+        g.fillStyle = 'rgba(0,0,0,.45)'; g.fillText(ch, 0, 7);
         otext(g, ch, 0, 0, gr, INKS, 9);
         g.restore();
       }
       x += cw;
+    }
+    // petites étoiles qui scintillent autour du titre
+    for (let i = 0; i < 5; i++) {
+      const tw = Math.sin(this.t * 1.8 + i * 2.3);
+      if (tw <= .2) continue;
+      const sx = W / 2 + (hash2(i, Math.floor(this.t * 1.8 / 6.28 + i * .37)) - .5) * Math.min(W - 40, size * 7);
+      const sy = L.titleY + (hash2(i + 7, Math.floor(this.t * 1.8 / 6.28 + i * .37)) - .5) * size * .9;
+      g.fillStyle = `rgba(255,248,225,${tw})`; star(g, sx, sy, 12 * tw, 2 * tw, 4, this.t); g.fill();
     }
     g.font = font(600, L.P ? 19 : 18); g.fillStyle = 'rgba(255,255,255,.72)'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('Ouvre des boosters et collectionne les mèmes', W / 2, L.titleY + 58);
@@ -116,6 +147,15 @@ class Home {
   draw(g) {
     const L = this.L, r = freeReady(), t = this.t;
     if (!L.ph) this.lay();
+    // cartes qui flottent dans le fond (floues et transparentes)
+    for (const f of this.floaters) {
+      const cw = 46 + 40 * f.z;
+      g.save();
+      g.globalAlpha = .06 + .08 * f.z;
+      g.translate(f.x * W + Math.sin(t * .3 + f.ph) * 30, f.y * H); g.rotate(f.rot);
+      g.drawImage(cached('back', 80, 112, gg => backBase(gg, 80, 112)), -cw / 2, -cw * .7, cw, cw * 1.4);
+      g.restore();
+    }
     this.drawTitle(g);
     coinChip(g, 16, 16);
     g.font = font(800, 18);
@@ -123,7 +163,10 @@ class Home {
     const cw = g.measureText(ct).width + 36;
     rr(g, W - 16 - cw, 18, cw, 44, 22); g.fillStyle = PANEL; g.fill();
     g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,.18)'; g.stroke();
-    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ct, W - 16 - cw / 2, 41);
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ct, W - 16 - cw / 2, 39);
+    const prog = uniqueOwned() / visibleCards().length * eoc(clamp(t / 1.2)); // petite barre de progression
+    rr(g, W - 16 - cw + 16, 52, cw - 32, 4, 2); g.fillStyle = 'rgba(255,255,255,.1)'; g.fill();
+    if (prog > .01) { rr(g, W - 16 - cw + 16, 52, (cw - 32) * prog, 4, 2); g.fillStyle = goldMetal(g, 50, 58); g.fill(); }
 
     const lift = Math.sin(t * 2) * 10 + this.packHover * 12, cy = L.py - lift, n = freeCount();
     // Lumière derrière : rayons dorés qui tournent dans les deux sens
@@ -132,6 +175,8 @@ class Home {
       rays(g, L.px, cy, L.ph * .95, -t * .45, a => `rgba(255,241,204,${a})`, .07, 10);
       radialGlow(g, L.px, cy, L.ph * .95, a => `rgba(214,162,64,${a})`, .28 + .1 * Math.sin(t * 3));
     } else radialGlow(g, L.px, cy, L.ph * .75, a => `rgba(120,132,152,${a})`, .2);
+    // Anneau d'énergie qui tourne autour du paquet (derrière)
+    if (r) this.drawOrbit(g, cy, false);
     // Ombre au sol (plus petite quand le paquet monte)
     const fy = L.py + L.ph / 2 + 18, fk = 1 - lift / 60;
     g.save(); g.translate(L.px, fy); g.scale(1, .22);
@@ -166,6 +211,7 @@ class Home {
       g.restore();
     }
     g.restore();
+    if (r) this.drawOrbit(g, cy, true);
     this.parts.draw(g);
 
     if (r) {
@@ -204,7 +250,24 @@ class Home {
       g.beginPath(); g.arc(b.x + b.w - 12, b.y + 8, 8 * p, 0, Math.PI * 2); g.fillStyle = '#FF4B4B'; g.fill();
       g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
     }
-    if (this.flash > 0) { g.fillStyle = `rgba(255,255,255,${this.flash * .45})`; g.fillRect(0, 0, W, H); }
+  }
+  /** Anneau incliné autour du paquet, avec des points de lumière. front = moitié de devant, sinon celle de derrière */
+  drawOrbit(g, cy, front) {
+    const L = this.L, t = this.t, rx = L.pw * 1.05 + 10 * this.packHover, ry = L.ph * .16, tl = -.18;
+    g.save();
+    g.translate(L.px, cy + L.ph * .08); g.rotate(tl);
+    g.globalCompositeOperation = 'lighter';
+    g.lineWidth = 2; g.strokeStyle = `rgba(244,216,150,${.25 + .2 * this.packHover})`;
+    g.beginPath(); g.ellipse(0, 0, rx, ry, 0, front ? 0 : Math.PI, front ? Math.PI : Math.PI * 2); g.stroke();
+    for (let i = 0; i < 9; i++) {
+      const a = ((t * (.6 + .4 * this.packHover) + i / 9 * Math.PI * 2) % (Math.PI * 2));
+      const isFront = a < Math.PI;
+      if (isFront !== front) continue;
+      const px = Math.cos(a) * rx, py = Math.sin(a) * ry, sz = (front ? 1 : .6) * (2.5 + (i % 3));
+      radialGlow(g, px, py, sz * 5, al => `rgba(255,220,140,${al})`, front ? .6 : .3);
+      g.fillStyle = `rgba(255,250,235,${front ? 1 : .5})`; g.beginPath(); g.arc(px, py, sz * .6, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
   }
   click(x, y) {
     if (this.btns.some(b => b.click(x, y))) return;

@@ -4,7 +4,7 @@ html,
 body {
   margin: 0;
   height: 100%;
-  background: #0F1114;
+  background: #0B0D11;
   overflow: hidden;
   overscroll-behavior: none;
 }
@@ -22,6 +22,7 @@ canvas {
   position: fixed; inset: 0; z-index: 10;
   display: flex; align-items: center; justify-content: center; padding: 16px;
   background: rgba(5, 6, 8, .72);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
   opacity: 0; transition: opacity .2s;
   font-family: "Baloo 2", "Arial Rounded MT Bold", system-ui, sans-serif;
 }
@@ -32,12 +33,25 @@ canvas {
   background: linear-gradient(160deg, #262B34, #121419);
   border: 1.5px solid rgba(232, 184, 101, .7); border-radius: 22px;
   box-shadow: 0 0 0 4px rgba(232, 184, 101, .08), 0 24px 60px rgba(0, 0, 0, .6), 0 0 50px rgba(214, 162, 64, .18);
-  transform: scale(.9); transition: transform .25s cubic-bezier(.34, 1.56, .64, 1);
+  transform: scale(.9) translateY(20px); transition: transform .3s cubic-bezier(.34, 1.56, .64, 1);
+  position: relative; overflow: hidden;
+  animation: code-glow 2.4s ease-in-out infinite;
 }
-.code-box.show .code-card { transform: scale(1); }
+/* reflet qui traverse la boîte */
+.code-card::after {
+  content: ''; position: absolute; top: 0; left: -60%; width: 40%; height: 100%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 240, 200, .14), transparent);
+  animation: code-shine 3s ease-in-out infinite;
+}
+@keyframes code-shine { 0% { left: -60%; } 55%, 100% { left: 130%; } }
+@keyframes code-glow {
+  50% { box-shadow: 0 0 0 4px rgba(232, 184, 101, .14), 0 24px 60px rgba(0, 0, 0, .6), 0 0 80px rgba(214, 162, 64, .35); }
+}
+.code-box.show .code-card { transform: scale(1) translateY(0); }
 .code-title {
   font-size: 30px; font-weight: 800; letter-spacing: 4px; line-height: 1;
   background: linear-gradient(#FFF1CC, #E8B865 55%, #B07E2C); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 10px rgba(232, 184, 101, .45));
 }
 .code-sub { margin: 8px 0 16px; color: #B8C0CE; font-size: 15px; font-weight: 600; }
 .code-input {

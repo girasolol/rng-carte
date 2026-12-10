@@ -1,20 +1,33 @@
 'use strict';
-// Particules, fond animé, boutons et compteur de MemeCoins.
+// Particules, boutons, icônes, compteur de MemeCoins, boîte à codes, petits dessins (cartouches, viseur, barillet).
 
+/**
+ * Les particules. kind :
+ *   'glow'  boule de lumière     'star'  étoile à 4 branches   'conf'   confetti
+ *   'spark' étincelle filante    'ember' braise qui monte      'smoke'  fumée
+ *   'shard' éclat qui tombe      'coin'  petite pièce qui tourne
+ */
 class Particles {
   constructor() { this.l = []; }
   emit(x, y, vx, vy, col, kind) {
     const p = { x, y, vx, vy, kind, life: 0, max: .6 + Math.random() * .9, rot: Math.random() * 6.28, spin: (Math.random() - .5) * 12, h: Math.random() };
     if (kind === 'conf') { p.size = 6 + Math.random() * 6; p.grav = 420; p.drag = 1.6; p.max += .8; }
     else if (kind === 'star') { p.size = 4 + Math.random() * 7; p.grav = 60; p.drag = 2.4; }
+    else if (kind === 'spark') { p.size = 1.5 + Math.random() * 2; p.grav = 260; p.drag = 2.6; p.max = .35 + Math.random() * .45; }
+    else if (kind === 'ember') { p.size = 1.5 + Math.random() * 2.5; p.grav = -70; p.drag = 1.2; p.max = 1 + Math.random() * 1.2; }
+    else if (kind === 'smoke') { p.size = 12 + Math.random() * 18; p.grav = -30; p.drag = 2.2; p.max = 1 + Math.random() * .8; }
+    else if (kind === 'shard') { p.size = 6 + Math.random() * 10; p.grav = 900; p.drag = .7; p.max = 1 + Math.random() * .7; p.spin *= 1.6; }
+    else if (kind === 'coin') { p.size = 7 + Math.random() * 4; p.grav = 1000; p.drag = .6; p.max = 1.1 + Math.random() * .5; }
     else { p.size = 2 + Math.random() * 4; p.grav = 40; p.drag = 2.2; }
     p.col = col ? mix(col, WHITE, Math.random() * .4) : null;
     this.l.push(p);
+    if (this.l.length > 1500) this.l.splice(0, this.l.length - 1500); // trop de particules : on enlève les plus vieilles
   }
   burst(x, y, col, n, min, max, kind) {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, sp = min + Math.random() * (max - min);
-      this.emit(x, y, Math.cos(a) * sp, Math.sin(a) * sp - (kind === 'conf' ? 150 : 0), col, kind);
+      const up = kind === 'conf' ? 150 : kind === 'coin' ? 380 : kind === 'shard' ? 200 : 0;
+      this.emit(x, y, Math.cos(a) * sp, Math.sin(a) * sp - up, col, kind);
     }
   }
   update(dt) {
@@ -29,15 +42,38 @@ class Particles {
   draw(g) {
     for (const p of this.l) {
       const a = 1 - p.life / p.max;
-      const cs = x => p.col ? rgb(p.col, x) : hsl(p.h, 85, 60, x);
-      if (p.kind === 'glow') {
+      const cs = x => p.col ? rgb(p.col, x) : hsl(p.h + p.life * .3, 85, 60, x);
+      const k = p.kind;
+      if (k === 'glow' || k === 'ember') {
         g.globalCompositeOperation = 'lighter';
-        g.fillStyle = cs(a * .35); g.beginPath(); g.arc(p.x, p.y, p.size * 2, 0, 6.283); g.fill();
-        g.fillStyle = p.col ? rgb(mix(p.col, WHITE, .6), a) : hsl(p.h, 85, 85, a);
+        const fl = k === 'ember' ? .6 + .4 * Math.sin(p.life * 25 + p.h * 9) : 1;
+        g.fillStyle = cs(a * .35 * fl); g.beginPath(); g.arc(p.x, p.y, p.size * 2, 0, 6.283); g.fill();
+        g.fillStyle = p.col ? rgb(mix(p.col, WHITE, .6), a * fl) : hsl(p.h, 85, 85, a * fl);
         g.beginPath(); g.arc(p.x, p.y, p.size / 2, 0, 6.283); g.fill();
         g.globalCompositeOperation = 'source-over';
-      } else if (p.kind === 'star') {
+      } else if (k === 'spark') {
+        g.globalCompositeOperation = 'lighter';
+        g.strokeStyle = p.col ? rgb(mix(p.col, WHITE, .5), a) : hsl(p.h, 90, 75, a);
+        g.lineWidth = p.size * a + .3; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * .045, p.y - p.vy * .045); g.stroke();
+        g.globalCompositeOperation = 'source-over';
+      } else if (k === 'smoke') {
+        const sz = p.size * (1 + p.life * 1.8);
+        g.fillStyle = `rgba(40,42,48,${a * .3})`;
+        g.beginPath(); g.arc(p.x, p.y, sz, 0, 6.283); g.fill();
+      } else if (k === 'star') {
         g.fillStyle = cs(a); star(g, p.x, p.y, p.size, p.size * .35, 4, p.rot); g.fill();
+      } else if (k === 'shard') {
+        g.save(); g.translate(p.x, p.y); g.rotate(p.rot);
+        const s = p.size;
+        g.beginPath(); g.moveTo(0, -s); g.lineTo(s * .7, s * .6); g.lineTo(-s * .5, s * .4); g.closePath();
+        g.fillStyle = cs(Math.min(1, a * 1.6)); g.fill();
+        g.lineWidth = 1; g.strokeStyle = `rgba(255,255,255,${a * .7})`; g.stroke();
+        g.restore();
+      } else if (k === 'coin') {
+        g.save(); g.translate(p.x, p.y); g.scale(Math.cos(p.rot * 1.5) || .01, 1); g.globalAlpha = Math.min(1, a * 2);
+        coin(g, 0, 0, p.size);
+        g.restore();
       } else {
         g.save(); g.translate(p.x, p.y); g.rotate(p.rot);
         const f = Math.abs(Math.cos(p.rot * 1.7));
@@ -49,99 +85,188 @@ class Particles {
   }
 }
 
-// Fond sobre : dégradé anthracite, fines lignes diagonales et une lueur dorée très légère.
-const BG = {
-  update() {},
-  draw(g, t) {
-    const gr = g.createLinearGradient(0, 0, 0, H);
-    gr.addColorStop(0, BG_TOP); gr.addColorStop(1, BG_BOTTOM);
-    g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    g.drawImage(cached('bg-lines', W, H, gg => {
-      gg.strokeStyle = 'rgba(255,255,255,.025)'; gg.lineWidth = 1; gg.beginPath();
-      for (let i = -H; i < W; i += 28) { gg.moveTo(i, H); gg.lineTo(i + H, 0); }
-      gg.stroke();
-    }), 0, 0, W, H);
-    radialGlow(g, W * .5 + Math.sin(t * .15) * 80, H * .15, Math.max(W, H) * .55, a => `rgba(214,162,64,${a})`, .07);
-    radialGlow(g, W * .5, H * 1.05, Math.max(W, H) * .5, a => `rgba(96,108,128,${a})`, .12);
-    const v = g.createRadialGradient(W / 2, H / 2, Math.max(W, H) * .4, W / 2, H / 2, Math.max(W, H) * .75);
-    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)');
-    g.fillStyle = v; g.fillRect(0, 0, W, H);
+const ptr = { x: -999, y: -999, down: false, sx: 0, sy: 0, lastY: 0, drag: false, mouse: true };
+
+// ----- Icônes (dessinées en traits blancs, centrées sur cx, cy, taille s) -----
+const ICONS = {
+  play(g, s) { g.beginPath(); g.moveTo(-s * .35, -s * .45); g.lineTo(s * .5, 0); g.lineTo(-s * .35, s * .45); g.closePath(); g.fill(); },
+  cards(g, s) {
+    g.save(); g.rotate(-.25); rr(g, -s * .55, -s * .42, s * .62, s * .84, s * .1); g.stroke(); g.restore();
+    g.save(); g.rotate(.18); rr(g, -s * .15, -s * .45, s * .62, s * .84, s * .1); g.fillStyle = 'rgba(255,255,255,.25)'; g.fill(); g.stroke(); g.restore();
+  },
+  shop(g, s) {
+    rr(g, -s * .45, -s * .15, s * .9, s * .6, s * .1); g.stroke();
+    g.beginPath(); g.arc(0, -s * .15, s * .25, Math.PI, 0); g.stroke();
+  },
+  gear(g, s) {
+    g.beginPath();
+    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, r = i % 2 ? s * .36 : s * .5; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+    g.closePath(); g.stroke();
+    g.beginPath(); g.arc(0, 0, s * .15, 0, Math.PI * 2); g.stroke();
+  },
+  swords(g, s) {
+    for (const k of [-1, 1]) {
+      g.save(); g.scale(k, 1);
+      g.beginPath(); g.moveTo(-s * .45, -s * .45); g.lineTo(s * .3, s * .3); g.stroke();
+      g.beginPath(); g.moveTo(s * .12, s * .45); g.lineTo(s * .45, s * .12); g.stroke();
+      g.restore();
+    }
+  },
+  key(g, s) {
+    g.beginPath(); g.arc(-s * .22, 0, s * .2, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(s * .5, 0); g.moveTo(s * .38, 0); g.lineTo(s * .38, s * .18); g.moveTo(s * .25, 0); g.lineTo(s * .25, s * .14); g.stroke();
+  },
+  back(g, s) { g.beginPath(); g.moveTo(s * .4, 0); g.lineTo(-s * .4, 0); g.moveTo(-s * .1, -s * .3); g.lineTo(-s * .4, 0); g.lineTo(-s * .1, s * .3); g.stroke(); },
+  close(g, s) { g.beginPath(); g.moveTo(-s * .3, -s * .3); g.lineTo(s * .3, s * .3); g.moveTo(s * .3, -s * .3); g.lineTo(-s * .3, s * .3); g.stroke(); },
+  check(g, s) { g.beginPath(); g.moveTo(-s * .35, 0); g.lineTo(-s * .08, s * .28); g.lineTo(s * .4, -s * .3); g.stroke(); },
+  eye(g, s) {
+    g.beginPath(); g.moveTo(-s * .5, 0); g.quadraticCurveTo(0, -s * .45, s * .5, 0); g.quadraticCurveTo(0, s * .45, -s * .5, 0); g.stroke();
+    g.beginPath(); g.arc(0, 0, s * .14, 0, Math.PI * 2); g.fill();
+  },
+  coins(g, s) { coin(g, -s * .12, s * .08, s * .32); coin(g, s * .14, -s * .1, s * .32); },
+  target(g, s) {
+    g.beginPath(); g.arc(0, 0, s * .4, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(0, 0, s * .15, 0, Math.PI * 2); g.fill();
+  },
+  stop(g, s) { rr(g, -s * .3, -s * .3, s * .6, s * .6, s * .08); g.fill(); },
+  magic(g, s) { star(g, 0, 0, s * .5, s * .2, 4, 0); g.fill(); },
+  skull(g, s) {
+    g.beginPath(); g.arc(0, -s * .08, s * .38, Math.PI * .85, Math.PI * .15); g.lineTo(s * .2, s * .42); g.lineTo(-s * .2, s * .42); g.closePath(); g.stroke();
+    g.beginPath(); g.arc(-s * .14, -s * .05, s * .09, 0, Math.PI * 2); g.arc(s * .14, -s * .05, s * .09, 0, Math.PI * 2); g.fill();
   },
 };
-
-const ptr = { x: -999, y: -999, down: false, sx: 0, sy: 0, lastY: 0, drag: false, mouse: true };
+function icon(g, name, cx, cy, s, col = '#fff') {
+  const f = ICONS[name];
+  if (!f) return;
+  g.save();
+  g.translate(cx, cy);
+  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = Math.max(1.5, s * .13); g.lineCap = 'round'; g.lineJoin = 'round';
+  f(g, s);
+  g.restore();
+}
+/** Icône choisie toute seule selon le texte du bouton (on peut aussi la donner avec opt.icon) */
+const AUTO_ICONS = [['RETOUR', 'back'], ['FERMER', 'close'], ['ANNULER', 'close'], ['COLLECTION', 'cards'], ['MA COLLECTION', 'cards'],
+  ['TOUTES', 'cards'], ['MARKET', 'shop'], ['GADGETS', 'gear'], ['BOSS', 'skull'], ['CODES', 'key'], ['OUVRIR', 'play'], ['CONTINUER', 'play'],
+  ['COMBATTRE', 'swords'], ['VALIDER', 'check'], ['TOUT RÉVÉLER', 'eye'], ['VENDRE', 'coins'], ['ÉQUIPE AUTO', 'magic'], ['STOP', 'stop'],
+  ['NOUVELLE CIBLE', 'target'], ['UTILISER', 'play'], ['ROULETTE', 'target']];
 
 class Btn {
   constructor(text, c1, c2, onClick, opt = {}) {
-    Object.assign(this, { text, c1, c2, onClick, x: 0, y: 0, w: 0, h: 0, hover: 0, appear: 1, visible: true, enabled: true, press: 0 });
+    Object.assign(this, { text, c1, c2, onClick, x: 0, y: 0, w: 0, h: 0, hover: 0, appear: 1, visible: true, enabled: true, press: 0, wig: 0, over: false });
     this.price = opt.price || 0;
     this.onDisabled = opt.onDisabled || null;
+    this.icon = opt.icon; // nom d'une icône de ICONS (sinon choisie selon le texte, '' = aucune)
+    this.sfx = opt.sfx || (text === 'RETOUR' || text === 'FERMER' ? 'back' : 'click');
+    this.ripples = [];
   }
   set(x, y, w, h) { this.x = x; this.y = y; this.w = w; this.h = h; return this; }
   show(v) { if (v && !this.visible) this.appear = 0; this.visible = v; }
   has(px, py) { return this.visible && px >= this.x && px <= this.x + this.w && py >= this.y && py <= this.y + this.h; }
   update(dt) {
     const over = this.has(ptr.x, ptr.y) && this.enabled;
+    if (over && !this.over && ptr.mouse) SFX.play('hover');
+    this.over = over;
     this.hover = approach(this.hover, over ? 1 : 0, 12, dt);
     this.appear = Math.min(1, this.appear + dt * 3);
     this.press = Math.max(0, this.press - dt * 5);
+    this.wig = Math.max(0, this.wig - dt * 3);
+    for (const r of this.ripples) r.t += dt;
+    this.ripples = this.ripples.filter(r => r.t < .5);
     if (over) game.cursor = true;
   }
   click(px, py) {
     if (!this.has(px, py)) return false;
-    if (this.enabled) { this.press = 1; this.onClick(); } else if (this.onDisabled) this.onDisabled();
+    if (this.enabled) {
+      this.press = 1;
+      this.ripples.push({ x: px, y: py, t: 0 });
+      SFX.play(this.sfx);
+      this.onClick();
+    } else {
+      this.wig = 1; // le bouton fait « non » de la tête
+      SFX.play('error');
+      if (this.onDisabled) this.onDisabled();
+    }
     return true;
+  }
+  iconName() {
+    if (this.icon !== undefined) return this.icon;
+    const f = AUTO_ICONS.find(([k]) => this.text.startsWith(k));
+    return f ? f[1] : '';
   }
   draw(g, t) {
     if (!this.visible) return;
-    const { x, y, w, h } = this, cx = x + w / 2, cy = y + h / 2;
+    const { x, w, h } = this, r = h / 2, depth = 5;
+    const y = this.y - 2 * this.hover + 4 * this.press; // la face s'enfonce quand on appuie
+    const cx = x + w / 2, cy = y + h / 2;
     g.save();
-    const sc = (1 + .06 * this.hover - .06 * this.press) * eob(this.appear);
-    g.translate(cx, cy); g.scale(sc, sc); g.translate(-cx, -cy);
+    const sc = (1 + .04 * this.hover) * eob(this.appear);
+    g.translate(cx + Math.sin(this.wig * 30) * 7 * this.wig, this.y + h / 2); g.scale(sc, sc); g.translate(-cx, -this.y - h / 2);
     const a = this.enabled ? this.c1 : [72, 76, 86], b = this.enabled ? this.c2 : [48, 51, 58];
-    rr(g, x, y + 5, w, h, h / 2); g.fillStyle = 'rgba(0,0,0,.4)'; g.fill();
-    if (this.enabled) glowRR(g, x, y, w, h, h / 2, al => rgb(this.c1, al), .25 + .6 * this.hover + .1 * Math.sin(t * 4), 14);
-    rr(g, x, y, w, h, h / 2);
-    const gr = g.createLinearGradient(x, y, x + w, y + h);
-    gr.addColorStop(0, rgb(a)); gr.addColorStop(1, rgb(b));
+    // ombre au sol + tranche du bouton (effet 3D)
+    rr(g, x + 2, this.y + depth + 6, w - 4, h, r); g.fillStyle = 'rgba(0,0,0,.35)'; g.fill();
+    rr(g, x, this.y + depth, w, h, r); g.fillStyle = rgb(mix(b, BLACK, .45)); g.fill();
+    if (this.enabled) glowRR(g, x, y, w, h, r, al => rgb(this.c1, al), .2 + .7 * this.hover + .1 * Math.sin(t * 4), 16);
+    rr(g, x, y, w, h, r);
+    const gr = g.createLinearGradient(x, y, x + w * .3, y + h);
+    gr.addColorStop(0, rgb(mix(a, WHITE, .08 * this.hover))); gr.addColorStop(1, rgb(b));
     g.fillStyle = gr; g.fill();
     g.save(); g.clip();
+    // reflet en haut
     const gl = g.createLinearGradient(0, y, 0, y + h * .55);
-    gl.addColorStop(0, 'rgba(255,255,255,.35)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    gl.addColorStop(0, 'rgba(255,255,255,.38)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = gl; g.fillRect(x, y, w, h * .55);
-    if (this.enabled) {
+    // ombre en bas
+    const gd = g.createLinearGradient(0, y + h * .6, 0, y + h);
+    gd.addColorStop(0, 'rgba(0,0,0,0)'); gd.addColorStop(1, 'rgba(0,0,0,.22)');
+    g.fillStyle = gd; g.fillRect(x, y + h * .6, w, h * .4);
+    if (this.enabled) { // éclat qui traverse le bouton
       const p = (t % 2.6) / 2.6, bx = x - 80 + p * (w + 160);
       g.beginPath(); g.moveTo(bx, y); g.lineTo(bx + 30, y); g.lineTo(bx + 10, y + h); g.lineTo(bx - 20, y + h); g.closePath();
-      g.fillStyle = 'rgba(255,255,255,.22)'; g.fill();
+      g.fillStyle = `rgba(255,255,255,${.18 + .12 * this.hover})`; g.fill();
+    }
+    for (const rp of this.ripples) { // onde quand on clique
+      const p = rp.t / .5;
+      g.beginPath(); g.arc(rp.x, rp.y + (y - this.y), w * eoc(p), 0, Math.PI * 2);
+      g.fillStyle = `rgba(255,255,255,${.35 * (1 - p)})`; g.fill();
     }
     g.restore();
-    rr(g, x, y, w, h, h / 2); g.lineWidth = 2; g.strokeStyle = `rgba(255,255,255,${this.enabled ? .45 : .15})`; g.stroke();
+    rr(g, x + .5, y + .5, w - 1, h - 1, r); g.lineWidth = 2; g.strokeStyle = `rgba(255,255,255,${this.enabled ? .4 + .3 * this.hover : .15})`; g.stroke();
+    // contenu : [icône] texte [pièce prix]
     const size = Math.min(20, h * .36);
     const fill = this.enabled ? '#fff' : '#9AA0AC', out = 'rgba(14,16,20,.6)';
-    if (this.price) {
-      const label = this.text + '  ', priceTxt = fmtNum(this.price);
-      let sz = size, lw, pw, cr, total;
-      for (let k = 0; k < 2; k++) {
-        g.font = font(800, sz);
-        lw = g.measureText(label).width; pw = g.measureText(priceTxt).width; cr = sz * .62;
-        total = lw + cr * 2 + 6 + pw;
-        if (total <= w - 28) break;
-        sz *= (w - 28) / total;
-      }
-      const sx = cx - total / 2;
+    const ic = this.iconName(), priceTxt = this.price ? fmtNum(this.price) : '';
+    let sz = size, tw, iw, pw, cr, total;
+    for (let k = 0; k < 3; k++) {
       g.font = font(800, sz);
-      otext(g, label, sx, cy + 1, fill, out, 4, 'left');
-      coin(g, sx + lw + cr, cy, cr);
+      tw = g.measureText(this.text).width;
+      iw = ic ? sz * 1.15 + sz * .45 : 0;
+      cr = sz * .62;
+      pw = priceTxt ? sz * .6 + cr * 2 + 6 + g.measureText(priceTxt).width : 0;
+      total = iw + tw + pw;
+      if (total <= w - 30) break;
+      sz *= (w - 30) / total;
+    }
+    let px = cx - total / 2;
+    g.font = font(800, sz);
+    if (ic) {
+      g.save(); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowOffsetY = 1.5;
+      icon(g, ic, px + sz * .57, cy, sz * 1.15, fill);
+      g.restore();
+      px += iw;
+    }
+    otext(g, this.text, px, cy + 1, fill, out, 4, 'left');
+    px += tw;
+    if (priceTxt) {
+      px += sz * .6;
+      coin(g, px + cr, cy, cr);
       g.font = font(800, sz);
-      otext(g, priceTxt, sx + lw + cr * 2 + 6, cy + 1, fill, out, 4, 'left');
-    } else {
-      fitFont(g, this.text, 800, size, w - 30);
-      otext(g, this.text, cx, cy + 1, fill, out, 4);
+      otext(g, priceTxt, px + cr * 2 + 6, cy + 1, fill, out, 4, 'left');
     }
     g.restore();
   }
 }
 
+/** Pastille des MemeCoins (en haut de chaque écran). Elle grossit quand des pièces arrivent. */
 function coinChip(g, x, y, alignRight = false) {
   const inf = isInfinite(); // code « Mc Pao » : ∞ + temps restant
   const txt = inf ? '∞' : fmtNum(game.coinsShown), timer = inf ? fmtTime(infiniteLeft()) : '';
@@ -150,13 +275,23 @@ function coinChip(g, x, y, alignRight = false) {
   g.font = font(800, inf ? 30 : 22);
   const w = g.measureText(txt).width + 70 + tw, h = 48;
   if (alignRight) x -= w;
-  const sc = 1 + .18 * game.coinPop;
+  const pop = game.coinPop, sc = 1 + .2 * eob(Math.min(1, pop)) * pop;
   g.save();
   g.translate(x + w / 2, y + h / 2); g.scale(sc, sc); g.translate(-x - w / 2, -y - h / 2);
-  if (inf) glowRR(g, x, y, w, h, h / 2, a => hsl(game.t * .3, 85, 62, a), .7, 12);
+  glowRR(g, x, y, w, h, h / 2, a => inf ? hsl(game.t * .3, 85, 62, a) : `rgba(255,199,44,${a})`, inf ? .7 : .15 + pop * 1.2, 14);
   rr(g, x, y, w, h, h / 2); g.fillStyle = PANEL; g.fill();
-  g.lineWidth = 2; g.strokeStyle = inf ? hsl(game.t * .3, 85, 65) : `rgba(255,199,44,${.5 + .5 * game.coinPop})`; g.stroke();
-  coin(g, x + 25, y + h / 2, 15);
+  g.save(); g.clip(); // reflet qui passe
+  const p = ((game.t + 1) % 5) / 5, bx = x - 60 + p * (w + 120);
+  const sh = g.createLinearGradient(bx - 30, 0, bx + 30, 0);
+  sh.addColorStop(0, 'rgba(255,230,150,0)'); sh.addColorStop(.5, 'rgba(255,230,150,.12)'); sh.addColorStop(1, 'rgba(255,230,150,0)');
+  g.fillStyle = sh; g.fillRect(x, y, w, h);
+  g.restore();
+  g.lineWidth = 2; g.strokeStyle = inf ? hsl(game.t * .3, 85, 65) : `rgba(255,199,44,${.5 + .5 * Math.min(1, pop)})`; g.stroke();
+  // la pièce fait un tour sur elle-même de temps en temps
+  const spin = (game.t % 4) < .7 ? Math.cos((game.t % 4) / .7 * Math.PI * 2) : 1;
+  g.save(); g.translate(x + 25, y + h / 2); g.scale(Math.abs(spin) < .08 ? .08 : spin, 1);
+  coin(g, 0, 0, 15);
+  g.restore();
   g.textAlign = 'left'; g.textBaseline = 'middle';
   g.font = font(800, inf ? 30 : 22); g.fillStyle = '#FFE58A';
   g.fillText(txt, x + 47, y + h / 2 + (inf ? 1 : 2));
@@ -166,6 +301,7 @@ function coinChip(g, x, y, alignRight = false) {
   }
   g.restore();
   game.coinTarget = { x: x + 25, y: y + h / 2 };
+  game.chipBox = { x, y, w, h, right: alignRight };
 }
 
 /**
@@ -181,6 +317,7 @@ const CodeBox = {
     err.textContent = ''; input.value = '';
     this.onSubmit = onSubmit; this.open = true;
     box.hidden = false;
+    SFX.play('zoom');
     requestAnimationFrame(() => box.classList.add('show'));
     setTimeout(() => input.focus(), 50);
   },
@@ -197,13 +334,14 @@ const CodeBox = {
       const msg = this.onSubmit ? this.onSubmit(input.value) : null;
       if (msg) {
         err.textContent = msg;
+        SFX.play('error');
         card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); // petite secousse
         input.select();
       } else this.hide();
     });
-    document.getElementById('codeCancel').addEventListener('click', () => this.hide());
+    document.getElementById('codeCancel').addEventListener('click', () => { SFX.play('back'); this.hide(); });
     document.getElementById('codeBox').addEventListener('pointerdown', e => { if (e.target.id === 'codeBox') this.hide(); });
-    input.addEventListener('keydown', e => { if (e.key === 'Escape') this.hide(); e.stopPropagation(); });
+    input.addEventListener('keydown', e => { if (e.key === 'Escape') this.hide(); else SFX.play('tick'); e.stopPropagation(); });
   },
 };
 CodeBox.init();
@@ -218,6 +356,7 @@ function promptCode(sub, onCard, onInfinite) {
     if (res.err === 'faux') return 'Code faux…';
     if (res.err === 'utilise') return 'Code déjà utilisé !';
     if (res.infinite) {
+      SFX.play('unlock');
       game.toast('∞ MemeCoins infinis pendant 5 min ! ∞', GOLD_L);
       if (onInfinite) onInfinite();
     } else onCard(res.card, count(res.card.id) === 1);
@@ -230,9 +369,14 @@ function shell(g, x, y, s, full) {
   const w = 10 * s, h = 26 * s;
   g.save();
   rr(g, x - w / 2, y - h / 2 + 7 * s, w, h - 7 * s, 2 * s);
-  g.fillStyle = full ? '#C9302C' : 'rgba(255,255,255,.12)'; g.fill();
+  if (full) {
+    const sg = g.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+    sg.addColorStop(0, '#8E1F1C'); sg.addColorStop(.4, '#E0443F'); sg.addColorStop(1, '#7A1816');
+    g.fillStyle = sg;
+  } else g.fillStyle = 'rgba(255,255,255,.12)';
+  g.fill();
   rr(g, x - w / 2, y + h / 2 - 7 * s, w, 7 * s, 1.5 * s);
-  g.fillStyle = full ? '#E8B865' : 'rgba(255,255,255,.18)'; g.fill();
+  g.fillStyle = full ? goldMetal(g, y + h / 2 - 7 * s, y + h / 2) : 'rgba(255,255,255,.18)'; g.fill();
   g.beginPath(); g.moveTo(x - w / 2, y - h / 2 + 7 * s); g.quadraticCurveTo(x, y - h / 2 - 3 * s, x + w / 2, y - h / 2 + 7 * s);
   g.fillStyle = full ? '#8E1F1C' : 'rgba(255,255,255,.08)'; g.fill();
   g.restore();
@@ -244,8 +388,9 @@ function ammoChip(g, x, y, alignRight = false) {
   g.font = font(700, 13);
   const w = 30 + AMMO_MAX * 16 + 12 + g.measureText(sub).width + 18;
   if (alignRight) x -= w;
+  if (state.ammo) glowRR(g, x, y, w, h, h / 2, a => `rgba(224,68,63,${a})`, .3 + .15 * Math.sin(game.t * 4), 10);
   rr(g, x, y, w, h, h / 2); g.fillStyle = PANEL; g.fill();
-  g.lineWidth = 2; g.strokeStyle = state.ammo ? 'rgba(201,48,44,.8)' : 'rgba(255,255,255,.18)'; g.stroke();
+  g.lineWidth = 2; g.strokeStyle = state.ammo ? 'rgba(224,68,63,.85)' : 'rgba(255,255,255,.18)'; g.stroke();
   for (let i = 0; i < AMMO_MAX; i++) shell(g, x + 26 + i * 16, y + h / 2, 1, i < state.ammo);
   g.fillStyle = 'rgba(255,255,255,.7)'; g.textAlign = 'left'; g.textBaseline = 'middle';
   g.fillText(sub, x + 30 + AMMO_MAX * 16, y + h / 2 + 1);
@@ -254,13 +399,17 @@ function ammoChip(g, x, y, alignRight = false) {
 /** Viseur rouge (survol d'une carte qu'on peut re-tirer) */
 function crosshair(g, x, y, r, a, t) {
   g.save();
-  g.globalAlpha = a; g.translate(x, y); g.rotate(t * .8);
+  g.globalAlpha = a; g.translate(x, y);
+  radialGlow(g, 0, 0, r * 1.6, al => `rgba(255,60,60,${al})`, .25);
+  g.rotate(t * .8);
+  const pr = r * (1 + .06 * Math.sin(t * 8));
   g.strokeStyle = '#FF4B4B'; g.lineWidth = 3; g.lineCap = 'round';
-  g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke();
-  g.beginPath(); g.arc(0, 0, r * .25, 0, Math.PI * 2); g.stroke();
+  g.shadowColor = 'rgba(255,60,60,.8)'; g.shadowBlur = 10 * SC * DPR;
+  g.beginPath(); g.arc(0, 0, pr, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.arc(0, 0, pr * .25, 0, Math.PI * 2); g.stroke();
   for (let i = 0; i < 4; i++) {
     g.rotate(Math.PI / 2);
-    g.beginPath(); g.moveTo(r * .55, 0); g.lineTo(r * 1.3, 0); g.stroke();
+    g.beginPath(); g.moveTo(pr * .55, 0); g.lineTo(pr * 1.3, 0); g.stroke();
   }
   g.restore();
 }
@@ -289,5 +438,29 @@ function cylinder(g, x, y, r, rot, live = true) {
   }
   g.beginPath(); g.arc(0, 0, r * .14, 0, Math.PI * 2); g.fillStyle = '#9AA3B2'; g.fill();
   g.lineWidth = Math.max(1, r * .03); g.strokeStyle = '#1A1D23'; g.stroke();
+  // reflet métallique fixe (ne tourne pas avec le barillet)
+  g.rotate(-rot);
+  const hl = g.createLinearGradient(-r, -r, r, r);
+  hl.addColorStop(0, 'rgba(255,255,255,.25)'); hl.addColorStop(.45, 'rgba(255,255,255,0)');
+  g.beginPath(); g.arc(0, 0, r * .9, 0, Math.PI * 2); g.fillStyle = hl; g.fill();
   g.restore();
+}
+
+/** Texte « titre de film » : chaque lettre arrive l'une après l'autre en grossissant (age = temps depuis l'apparition) */
+function slamText(g, txt, cx, cy, size, age, fillFn, outline = INKS, stagger = .045) {
+  g.font = font(800, size);
+  const ws = [...txt].map(ch => g.measureText(ch).width), total = ws.reduce((a, b) => a + b, 0);
+  let x = cx - total / 2;
+  [...txt].forEach((ch, i) => {
+    const p = clamp((age - i * stagger) / .28);
+    if (p > 0 && ch !== ' ') {
+      const s = lerp(2.6, 1, eob(p)), a = clamp(p * 2.5);
+      g.save();
+      g.globalAlpha *= a;
+      g.translate(x + ws[i] / 2, cy); g.scale(s, s);
+      otext(g, ch, 0, 0, fillFn(i), outline, size * .16);
+      g.restore();
+    }
+    x += ws[i];
+  });
 }
